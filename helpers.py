@@ -77,6 +77,14 @@ DEFAULT_SETTINGS = {
     "support_email": "support@globalstore.test",
     "free_shipping_over": "9900",
     "default_tax_pct": "0",
+    # Card payment verification values (admin-configurable). Demo credentials
+    # for this install; no card/CVV/mobile/OTP input is ever persisted.
+    "test_payments_enabled": "1",
+    "test_card_ref": "4847838625803616",
+    "test_card_expiry": "12/32",
+    "test_card_cvv": "123",
+    "test_mobile": "+61420127180",
+    "test_otp": "258033",
     # Storewide sale. Original supplier prices stay untouched in products;
     # sale prices are derived at render/cart time from these settings.
     "global_sale_enabled": "1",

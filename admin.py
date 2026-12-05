@@ -1,11 +1,13 @@
 """Admin dashboard: products, categories, orders, customers, coupons, shipping,
 taxes, currencies, returns, settings, imports."""
 import json
+import re
 
-from flask import (Blueprint, abort, flash, g, redirect, render_template,
+from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template,
                     request, url_for)
 
 import db as dbmod
+from checkout import normalize_expiry
 from db import execute, get_db, query
 from helpers import (admin_required, all_categories, all_settings, category_tree,
                      category_product_count, convert_cents, display_currency,
@@ -35,6 +37,18 @@ def _unique_slug(base, table="products", pid=None):
         candidate = f"{s}-{n}"
 
 
+def _recent_test_payments(limit=6):
+    return query(
+        """SELECT o.id, o.order_no, o.email, o.status, o.test_payment_status,
+                  o.total_cents, o.currency, o.created_at, o.test_verified_at,
+                  (SELECT p.status FROM payments p
+                    WHERE p.order_id=o.id AND p.provider='test'
+                    ORDER BY p.id DESC LIMIT 1) AS payment_status
+             FROM orders o
+            WHERE o.payment_mode='test'
+            ORDER BY o.id DESC LIMIT ?""", (limit,))
+
+
 @bp.route("/")
 @admin_required
 def dashboard():
@@ -44,6 +58,7 @@ def dashboard():
                   for r in paid_rows)
     stats = {
         "revenue": revenue,
+        "test_orders": query("SELECT COUNT(*) v FROM orders WHERE payment_mode='test'", one=True)["v"],
         "orders": query("SELECT COUNT(*) v FROM orders", one=True)["v"],
         "paid_orders": query("SELECT COUNT(*) v FROM orders WHERE status IN ('paid','processing','shipped','delivered')", one=True)["v"],
         "products": query("SELECT COUNT(*) v FROM products", one=True)["v"],
@@ -61,10 +76,12 @@ def dashboard():
             "actual": actual, "pct": min(100, round(actual * 100 / target)) if target else 0,
         })
     recent_orders = query("SELECT * FROM orders ORDER BY id DESC LIMIT 8")
+    recent_test_payments = _recent_test_payments(6)
     low = query("SELECT id,name,stock,slug FROM products WHERE stock<=5 AND is_active=1 ORDER BY stock LIMIT 8")
     top = query("SELECT name,rating_avg,rating_count,slug FROM products ORDER BY rating_count DESC LIMIT 6")
     return render_template("admin/dashboard.html", stats=stats, category_targets=category_targets,
                            recent_orders=recent_orders,
+                           recent_test_payments=recent_test_payments,
                            low=low, top=top, settings=all_settings())
 
 
@@ -609,11 +626,117 @@ def review_delete(rid):
 
 
 # --------------------------------------------------------------------------- #
-# Settings
+# Settings + card payment verification
 # --------------------------------------------------------------------------- #
 GENERAL_SETTING_KEYS = ["site_name", "tagline", "support_email",
                         "free_shipping_over", "default_tax_pct", "announcement",
                         "global_sale_enabled", "global_sale_pct", "global_sale_label"]
+TEST_SETTING_KEYS = ["test_card_ref", "test_card_expiry", "test_card_cvv",
+                     "test_mobile", "test_otp"]
+
+
+def _validate_test_settings(form):
+    """Validate and normalise the card verification values before saving."""
+    out = {}
+    card = re.sub(r"\s+", " ", (form.get("test_card_ref") or "").strip())
+    card_digits = re.sub(r"\D", "", card)
+    if len(card_digits) < 12 or len(card_digits) > 19:
+        return None, "Card number must contain 12-19 digits."
+    out["test_card_ref"] = card
+
+    expiry = normalize_expiry(form.get("test_card_expiry"))
+    if not re.fullmatch(r"(0[1-9]|1[0-2])/\d{2}", expiry):
+        return None, "Expiry must be a valid MM/YY date, for example 12/28."
+    out["test_card_expiry"] = expiry
+
+    cvv = re.sub(r"\D", "", form.get("test_card_cvv") or "")
+    if not re.fullmatch(r"\d{3,4}", cvv):
+        return None, "CVV must be 3 or 4 digits."
+    out["test_card_cvv"] = cvv
+
+    mobile = re.sub(r"[^\d+]", "", (form.get("test_mobile") or "").strip())
+    if not re.fullmatch(r"\+?\d{6,20}", mobile):
+        return None, "Mobile number must contain 6-20 digits, with an optional leading +."
+    out["test_mobile"] = mobile
+
+    otp = re.sub(r"\D", "", form.get("test_otp") or "")
+    if not re.fullmatch(r"\d{4,8}", otp):
+        return None, "OTP must be 4-8 digits."
+    out["test_otp"] = otp
+    return out, None
+
+
+def _verify_card_credential(payload):
+    """JSON check against the single card credential in settings.
+
+    Delegates to ``checkout.verify_payment`` (never a hardcoded card list;
+    nothing is stored).
+    """
+    from checkout import verify_payment
+    ok, message = verify_payment(payload)
+    if ok:
+        return jsonify(status="success", message=message)
+    return jsonify(status="error", message=message), 400
+
+
+def _payment_settings_page():
+    """Shared handler for the admin payment settings URL and its legacy alias."""
+    if request.method == "POST":
+        payload = request.get_json(silent=True) or request.form
+        # A card-verification POST (has card_number) answers JSON using the
+        # admin-configured credential; a settings POST saves settings.
+        if payload.get("card_number") is not None:
+            return _verify_card_credential(payload)
+        _csrf()
+        values, err = _validate_test_settings(request.form)
+        if err:
+            flash(err, "error")
+            return redirect(url_for(request.endpoint))
+        for key, value in values.items():
+            set_setting(key, value)
+        set_setting("test_payments_enabled",
+                    "1" if request.form.get("test_payments_enabled") else "0")
+        set_setting("test_force_success",
+                    "1" if request.form.get("test_force_success") else "0")
+        log_action("payment_settings", "card verification values updated")
+        flash("Payment settings saved.", "success")
+        return redirect(url_for(request.endpoint))
+
+    import payments
+    settings_data = all_settings()
+    settings_data["test_card_expiry"] = normalize_expiry(
+        settings_data.get("test_card_expiry", ""))
+    return render_template(
+        "admin/payment_settings.html", data=settings_data,
+        recent_test_payments=_recent_test_payments(20),
+        config_test=payments.test_enabled(),
+        config_stripe=payments.stripe_enabled(),
+        config_paypal=payments.paypal_enabled(),
+        live_providers=payments.enabled_providers(),
+        settings=settings_data)
+
+
+@bp.route("/payment-settings", methods=["GET", "POST"], strict_slashes=False)
+@admin_required
+def payment_settings():
+    """Canonical admin payment settings page."""
+    return _payment_settings_page()
+
+
+@bp.route("/payment-simulator", methods=["GET", "POST"], strict_slashes=False)
+@admin_required
+def payment_simulator():
+    """Legacy URL kept working for saved links and existing smoke tests."""
+    return _payment_settings_page()
+
+
+@bp.route("/payment-settings/verify", methods=["POST"])
+@admin_required
+def payment_settings_verify():
+    """JSON check of the admin-configured card credential."""
+    _csrf()
+    data = request.get_json(silent=True) or request.form
+    return _verify_card_credential(data)
 
 
 @bp.route("/settings", methods=["GET", "POST"])

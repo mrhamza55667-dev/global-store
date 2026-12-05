@@ -4,7 +4,7 @@
 {% block content %}
 <div class="stat-grid">
   <div class="stat-card"><span>{{ ui.icon('chart') }}</span><div><small>Revenue (paid)</small><b>{{ money(stats.revenue) }}</b></div></div>
-  <div class="stat-card"><span>{{ ui.icon('cart') }}</span><div><small>Orders</small><b>{{ stats.orders }}</b><em>{{ stats.paid_orders }} paid</em></div></div>
+  <div class="stat-card"><span>{{ ui.icon('cart') }}</span><div><small>Orders</small><b>{{ stats.orders }}</b><em>{{ stats.paid_orders }} paid · {{ stats.test_orders }} card</em></div></div>
   <div class="stat-card"><span>{{ ui.icon('box') }}</span><div><small>Products</small><b>{{ stats.products }}</b><em>{{ stats.active_products }} active</em></div></div>
   <div class="stat-card"><span>{{ ui.icon('users') }}</span><div><small>Customers</small><b>{{ stats.customers }}</b></div></div>
   <div class="stat-card warn"><span>{{ ui.icon('tag') }}</span><div><small>Low stock</small><b>{{ stats.low_stock }}</b></div></div>
@@ -53,4 +53,36 @@
     {% for p in top %}<div class="mini-row"><span>{{ p.name[:40] }}</span><b>{{ '%.1f'|format(p.rating_avg) }}★</b></div>{% endfor %}
   </section>
 </div>
+
+<section class="panel mt-2 test-records-panel">
+  <div class="panel-head">
+    <div>
+      <h2>Card payment records</h2>
+      <p class="test-records-sub">Never counted as live revenue</p>
+    </div>
+    <a href="{{ url_for('admin.payment_settings') }}">Open payment settings</a>
+  </div>
+  {% if recent_test_payments %}
+  <div class="table-wrap">
+    <table class="table test-records-table">
+      <thead>
+        <tr><th>Order ID</th><th>Customer</th><th>Status</th><th>Amount</th><th class="hide-sm">Created</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for r in recent_test_payments %}
+        {% set ts = r.test_payment_status or 'created' %}
+        <tr>
+          <td><b class="mono">{{ r.order_no }}</b></td>
+          <td class="test-record-email">{{ r.email }}</td>
+          <td><span class="order-status st-test-{{ ts }}">{{ ts|replace('_',' ')|title }}</span></td>
+          <td>{{ money(r.total_cents, r.currency) }}</td>
+          <td class="hide-sm">{{ r.created_at[:16] }}</td>
+          <td><a class="btn btn-ghost btn-xs" href="{{ url_for('admin.order_detail', oid=r.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="muted test-records-empty">No card payment orders yet.</p>{% endif %}
+</section>
 {% endblock %}

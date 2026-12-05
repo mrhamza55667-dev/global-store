@@ -1,8 +1,11 @@
 """Checkout, order creation, payment confirmation, order history/tracking, returns."""
+import hmac
 import json
+import re
+import time
 
 from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template,
-                   request, url_for)
+                   request, session, url_for)
 
 from db import execute, query
 from helpers import (all_settings, cart_items_with_products,
@@ -134,7 +137,7 @@ def checkout():
     addresses = query("SELECT * FROM addresses WHERE user_id=? ORDER BY is_default DESC, id DESC",
                       (g.user["id"],))
     settings = all_settings()
-    providers = payments.enabled_providers()
+    providers = payments.enabled_providers(include_test=True)
     return render_template("checkout.html", items=data["items"], totals=totals,
                            addresses=addresses, country=country, coupon=code,
                            countries=COUNTRIES,
@@ -177,20 +180,21 @@ def place_order():
         return redirect(url_for("checkout.checkout"))
 
     provider = f.get("provider") or "stripe"
-    if provider not in payments.enabled_providers():
+    if provider not in payments.enabled_providers(include_test=True):
         flash("That payment method is not configured on this store yet. "
               "Add gateway API keys in .env to enable it.", "error")
         return redirect(url_for("checkout.checkout"))
 
+    is_test = provider == "test"
     order_no = gen_order_no()
     oid = execute(
         """INSERT INTO orders(order_no,user_id,email,status,payment_mode,test_payment_status,
              subtotal_cents,shipping_cents,tax_cents,discount_cents,
              sale_discount_cents,sale_pct,total_cents,currency,
              shipping_address,shipping_zone,coupon_code)
-           VALUES(?,?,?,'pending_payment','live','',?,?,?,?,?,?,?,?,?,?,?)""",
-        (order_no, g.user["id"], g.user["email"],
-         totals["subtotal"], totals["shipping"],
+           VALUES(?,?,?,'pending_payment',?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (order_no, g.user["id"], g.user["email"], "test" if is_test else "live",
+         "created" if is_test else "", totals["subtotal"], totals["shipping"],
          totals["tax"], totals["discount"], totals["sale_discount"],
          totals["sale_pct"], totals["total"], totals["currency"],
          json.dumps(address), totals["shipping_zone"]["name"],
@@ -207,9 +211,11 @@ def place_order():
     execute("INSERT INTO payments(order_id,provider,status,amount_cents,currency) "
             "VALUES(?,?,'created',?,?)",
             (oid, provider, totals["total"], totals["currency"]))
-    # Reserve immediately so the same item cannot be oversold while the
-    # customer is at the gateway.
-    reserve_stock(oid)
+    # Card verification orders never touch real inventory. Live orders reserve
+    # immediately so the same item cannot be oversold while the customer is at
+    # the gateway.
+    if not is_test:
+        reserve_stock(oid)
     log_action("order_create", f"{order_no} {provider} {totals['total']} {totals['currency']}")
 
     order = query("SELECT * FROM orders WHERE id=?", (oid,), one=True)
@@ -246,6 +252,9 @@ def place_order():
                 (data_pp["id"], oid))
         return redirect(approve, code=303)
 
+    if is_test:
+        return redirect(url_for("checkout.test_payment", order_no=order_no), code=303)
+
     abort(400)
 
 
@@ -274,6 +283,289 @@ def release_stock(order_id):
             execute("UPDATE product_variants SET stock=stock+? WHERE id=?",
                     (it["qty"], it["variant_id"]))
         execute("UPDATE products SET stock=stock+? WHERE id=?", (it["qty"], it["product_id"]))
+
+
+# --------------------------------------------------------------------------- #
+# Card payment verification (admin-configurable credentials)
+# --------------------------------------------------------------------------- #
+TEST_MAX_OTP_ATTEMPTS = 5
+
+
+def _digits(value):
+    return re.sub(r"\D", "", value or "")
+
+
+def normalize_expiry(value):
+    """Canonical MM/YY from 12/28, 12 28, 1228 or 12-28 input."""
+    raw = (value or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if len(digits) == 4:
+        return f"{digits[:2]}/{digits[2:]}"
+    return raw.upper()
+
+
+def _card_key(value):
+    return re.sub(r"[\s-]+", "", (value or "")).lower()
+
+
+def _test_config():
+    return {
+        "card_ref": _digits(get_setting("test_card_ref", "4847838625803616")),
+        "expiry": normalize_expiry(get_setting("test_card_expiry", "12/32")),
+        "cvv": _digits(get_setting("test_card_cvv", "123")),
+        "mobile": _digits(get_setting("test_mobile", "+61420127180")),
+        "otp": _digits(get_setting("test_otp", "258033")),
+    }
+
+
+def _test_field_errors(data):
+    """Validate card fields against the admin-configured values.
+
+    Returns a dict of field -> clear message. OTP is a separate step. Accepts
+    both checkout-form keys (card_expiry/card_cvv/mobile) and JSON keys
+    (expiry/cvv/phone). Values are compared in memory only.
+    """
+    def pick(*keys):
+        for key in keys:
+            value = data.get(key) if hasattr(data, "get") else None
+            if value not in (None, ""):
+                return value
+        return ""
+
+    cfg = _test_config()
+    errors = {}
+    card = _digits(pick("card_number", "card"))
+    expiry = normalize_expiry(pick("expiry", "card_expiry"))
+    cvv = _digits(pick("cvv", "card_cvv"))
+    mobile = _digits(pick("phone", "mobile"))
+
+    if card != cfg["card_ref"]:
+        errors["card_number"] = "Card number does not match."
+    if not re.fullmatch(r"(0[1-9]|1[0-2])/\d{2}", expiry):
+        errors["card_expiry"] = "Expiry must be a valid MM/YY date, for example 12/28."
+    elif expiry != cfg["expiry"]:
+        errors["card_expiry"] = "Expiry does not match."
+    if cvv != cfg["cvv"]:
+        errors["card_cvv"] = "CVV does not match."
+    if mobile != cfg["mobile"]:
+        errors["mobile"] = "Mobile number does not match."
+    return errors
+
+
+def _otp_matches(value):
+    return hmac.compare_digest(_digits(value), _test_config()["otp"])
+
+
+def verify_payment(data):
+    """Check the single card credential saved by the admin.
+
+    Returns ``(ok, message)``. Uses the same field validation as the checkout
+    card flow, so the JSON route and the card -> OTP flow always agree.
+    Expected values come from the admin settings, never a hardcoded tuple.
+    """
+    card = _digits(data.get("card_number", ""))
+    otp = _digits(data.get("otp", ""))
+
+    # Optional force-success switch, OFF by default (admin settings page).
+    if get_setting("test_force_success", "0") == "1" and card and otp:
+        return True, "Payment Successful"
+
+    if _test_field_errors(data) or not otp or not _otp_matches(otp):
+        return False, "Payment Failed"
+    return True, "Payment Successful"
+
+
+def _test_order(order_no):
+    order = query("SELECT * FROM orders WHERE order_no=? AND payment_mode='test'",
+                  (order_no,), one=True)
+    if not order:
+        abort(404)
+    return order
+
+
+TEST_MESSAGES = {
+    "success": "Payment Successful",
+    "failed": "Payment Failed",
+}
+
+
+def _test_render(order, stage="card", state="card", errors=None, attempts_left=None):
+    items = query("SELECT * FROM order_items WHERE order_id=?", (order["id"],))
+    address = json.loads(order["shipping_address"] or "{}")
+    payments_rows = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC",
+                          (order["id"],))
+    cfg = _test_config()
+    card_display = " ".join(cfg["card_ref"][i:i + 4]
+                            for i in range(0, len(cfg["card_ref"]), 4))
+    return render_template(
+        "test_payment.html", order=order, items=items, address=address,
+        payments=payments_rows, stage=stage, state=state, errors=errors or {},
+        attempts_left=attempts_left, test_msgs=TEST_MESSAGES,
+        card_display=card_display, card_expiry=cfg["expiry"],
+        card_cvv=cfg["cvv"], card_mobile="+" + cfg["mobile"] if cfg["mobile"] else "",
+        mobile_last4=cfg["mobile"][-4:],
+        max_attempts=TEST_MAX_OTP_ATTEMPTS)
+
+
+@bp.route("/checkout/test/<order_no>", methods=["GET", "POST"])
+@login_required
+def test_payment(order_no):
+    order = _test_order(order_no)
+    if order["status"] == "test_paid":
+        return redirect(url_for("checkout.test_receipt", order_no=order_no))
+    if order["status"] == "cancelled":
+        flash("This payment was cancelled. No charge was made.", "error")
+        return redirect(url_for("checkout.order_detail", order_no=order_no))
+
+    # A verified card can only continue to OTP from the same session.
+    tp = session.get("testpay") or {}
+    in_otp = tp.get("order_no") == order_no and tp.get("stage") == "otp"
+
+    if request.args.get("restart") or request.args.get("change"):
+        session.pop("testpay", None)
+        execute("UPDATE orders SET test_payment_status='created' WHERE id=?", (order["id"],))
+        return redirect(url_for("checkout.test_payment", order_no=order_no))
+
+    if in_otp and request.method == "GET" and not request.args.get("failed"):
+        return redirect(url_for("checkout.test_otp", order_no=order_no))
+
+    errors = {}
+    stage = "card"
+    state = "failed" if request.args.get("failed") else "card"
+
+    if request.method == "POST":
+        validate_csrf()
+        errors = _test_field_errors(request.form)
+
+        # The submitted values are compared in memory and then discarded. No
+        # card number, CVV, PIN, mobile OTP or full mobile number is persisted.
+        if errors:
+            execute("UPDATE orders SET test_payment_status='failed' WHERE id=?",
+                    (order["id"],))
+            execute("UPDATE payments SET status='test_failed' WHERE order_id=? AND provider='test'",
+                    (order["id"],))
+            return _test_render(order, stage="card", state="failed", errors=errors)
+
+        session["testpay"] = {
+            "order_no": order_no,
+            "stage": "otp",
+            "attempts": 0,
+            "expires": int(time.time()) + 900,
+        }
+        execute("UPDATE orders SET test_payment_status='otp_pending' WHERE id=?",
+                (order["id"],))
+        execute("UPDATE payments SET status='test_otp_pending' WHERE order_id=? AND provider='test'",
+                (order["id"],))
+        return redirect(url_for("checkout.test_otp", order_no=order_no))
+
+    return _test_render(order, stage=stage, state=state)
+
+
+@bp.route("/checkout/test/<order_no>/otp", methods=["GET", "POST"])
+@login_required
+def test_otp(order_no):
+    order = _test_order(order_no)
+    if order["status"] == "test_paid":
+        return redirect(url_for("checkout.test_receipt", order_no=order_no))
+    if order["status"] == "cancelled":
+        flash("This payment was cancelled. No charge was made.", "error")
+        return redirect(url_for("checkout.order_detail", order_no=order_no))
+
+    tp = session.get("testpay") or {}
+    if (tp.get("order_no") != order_no or tp.get("stage") != "otp"
+            or int(tp.get("expires", 0)) < int(time.time())):
+        session.pop("testpay", None)
+        flash("Verify the card first to receive the OTP screen.", "error")
+        return redirect(url_for("checkout.test_payment", order_no=order_no))
+
+    errors = {}
+    attempts = int(tp.get("attempts", 0))
+
+    if request.method == "POST":
+        validate_csrf()
+        otp = _digits(request.form.get("otp", ""))
+        if not _otp_matches(otp):
+            attempts += 1
+            execute("UPDATE orders SET test_payment_status='failed' WHERE id=?",
+                    (order["id"],))
+            execute("UPDATE payments SET status='test_failed' WHERE order_id=? AND provider='test'",
+                    (order["id"],))
+            if attempts >= TEST_MAX_OTP_ATTEMPTS:
+                session.pop("testpay", None)
+                flash("Too many incorrect OTP attempts. Start the card payment again.",
+                      "error")
+                return redirect(url_for("checkout.test_payment", order_no=order_no,
+                                        failed=1))
+            tp["attempts"] = attempts
+            session["testpay"] = tp
+            errors["otp"] = (f"Incorrect OTP. "
+                             f"{TEST_MAX_OTP_ATTEMPTS - attempts} attempt(s) left.")
+            return _test_render(order, stage="otp", state="failed", errors=errors,
+                                attempts_left=TEST_MAX_OTP_ATTEMPTS - attempts)
+
+        mark_order_test_paid(order_no)
+        session.pop("testpay", None)
+        return redirect(url_for("checkout.test_receipt", order_no=order_no, new=1))
+
+    return _test_render(order, stage="otp", state="otp",
+                        attempts_left=TEST_MAX_OTP_ATTEMPTS - attempts)
+
+
+def mark_order_test_paid(order_no):
+    """Confirm a card-verification order. Never marks a live order paid."""
+    order = query("SELECT * FROM orders WHERE order_no=?", (order_no,), one=True)
+    if not order or order["payment_mode"] != "test":
+        return None
+    if order["status"] == "test_paid":
+        return order
+    if order["status"] != "pending_payment":
+        return None
+    verified_at = now_iso()
+    execute("""UPDATE orders SET status='test_paid', test_payment_status='succeeded',
+               test_verified_at=? WHERE id=?""", (verified_at, order["id"]))
+    execute("""UPDATE payments SET status='test_succeeded', provider_ref=?, raw=?
+               WHERE order_id=? AND provider='test'""",
+            (f"SIM-{order_no}", json.dumps({"mode": "test", "verified": True}),
+             order["id"]))
+    # A card-verification order must not consume a coupon or decrement stock.
+    cart = query("SELECT * FROM carts WHERE user_id=?", (order["user_id"],), one=True)
+    if cart:
+        execute("DELETE FROM cart_items WHERE cart_id=?", (cart["id"],))
+    log_action("order_test_paid", order_no)
+    return order
+
+
+@bp.route("/checkout/test/<order_no>/cancel", methods=["POST"])
+@login_required
+def test_cancel(order_no):
+    validate_csrf()
+    order = _test_order(order_no)
+    if order["status"] == "test_paid":
+        flash("This payment is already verified and cannot be cancelled.", "error")
+        return redirect(url_for("checkout.order_detail", order_no=order_no))
+    if order["status"] == "pending_payment":
+        execute("UPDATE orders SET status='cancelled', test_payment_status='cancelled' "
+                "WHERE id=?", (order["id"],))
+        execute("UPDATE payments SET status='test_cancelled' "
+                "WHERE order_id=? AND provider='test'", (order["id"],))
+    session.pop("testpay", None)
+    flash("Card payment cancelled. No charge was made.", "success")
+    return redirect(url_for("checkout.order_detail", order_no=order_no))
+
+
+@bp.route("/checkout/test/<order_no>/receipt")
+@login_required
+def test_receipt(order_no):
+    order = _test_order(order_no)
+    if order["status"] != "test_paid":
+        flash("This payment has not been verified yet.", "error")
+        return redirect(url_for("checkout.test_payment", order_no=order_no))
+    items = query("SELECT * FROM order_items WHERE order_id=?", (order["id"],))
+    address = json.loads(order["shipping_address"] or "{}")
+    return render_template("test_receipt.html", order=order, items=items,
+                           address=address, new=request.args.get("new") == "1",
+                           messages=TEST_MESSAGES)
+
 
 
 def mark_order_paid(order_no, provider, provider_ref, raw=None):

@@ -158,3 +158,29 @@ Blockers (user action, no secrets in chat): GitHub push auth (no credential on t
 - NOT yet live-public and catalogue will be EMPTY until: (a) disable Deployment Protection,
   (b) set TURSO_DATABASE_URL/TURSO_AUTH_TOKEN + migrate DB, (c) set SECRET_KEY/ADMIN_*/BASE_URL, (d) redeploy.
 - Next: user disables protection (1 click) + creates Turso DB; then migrate --apply/--verify; redeploy; verify pages.
+
+### 2026-12-05 (empty catalogue fix — shipped)
+- Backup re-verified read-only: backups/store.db.pre-turso-migration.20261205-152156.bak → integrity ok, 29,472 products (29,460 active), 171,429 images, 220,364 variants, 92 categories.
+- Root cause of empty live catalogue: instance/store.db is gitignored → Vercel bundle had no seed DB → empty schema.
+- Fix: built clean snapshot via `VACUUM INTO` (read-only source, 101,867,520 bytes) and added it to git WITHOUT touching the working-tree file:
+  `git hash-object -w snapshot` + `git update-index --add --cacheinfo 100644,<blob>,instance/store.db` → commit 54127b2 → pushed (GitHub warning >50MB only).
+- Vercel auto-deploy of 54127b2: SUCCESS ("Deployment has completed").
+- Local VERCEL=1 simulation with the snapshot: `/` 200 136 KB, `/shop` 200 133 KB, PDP 200, category 200 → products/images/prices render.
+- STILL BLOCKED: Deployment Protection ON (302 → vercel.com/sso-api on both aliases). Needs 1 dashboard click.
+- Turso still NOT configured (needs user's Turso account). Storefront works from bundled seed; orders/users/admin writes are ephemeral until Turso env vars set.
+
+## TASK: Restore ATM / Debit-Credit Card payment option (2026-12-05)
+GOAL: Restore the original card payment flow (ATM card visual, fixed test card + OTP, success/failure screens, receipt) at checkout, remove all visible DEMO / TEST ONLY wording, keep simulated internally, no other checkout/product changes.
+
+- [x] Loaded `code.pre-simulator-removal.20261204-203227.tgz` (full simulator) + CSS ATM visual from earlier archive.
+- [x] payments.py: `test_enabled()`, `enabled_providers(include_test=...)`, provider label "ATM / Debit-Credit Card".
+- [x] checkout.py: test routes + `_test_*` helpers restored, open to all signed-in customers, clean messages.
+- [x] admin.py: payment settings page + verification + records (clean labels).
+- [x] Templates: checkout option, test_payment (ATM visual rebuilt from `.test-card-visual` CSS), test_receipt, admin settings, dashboard panel, order banners.
+- [x] CSS/JS: testpay + card visual + receipt styles, card/expiry/CVV formatters, processing overlay.
+- [x] Smoke suite updated: 102/102 pass.
+- [x] Live E2E: checkout option → wrong card fail → correct card → OTP → wrong OTP fail → correct OTP → receipt; DB test_paid/test_succeeded, no card data in raw; temp rows cleaned (orders 18, payments 18, users 2).
+- [ ] Commit + push; Vercel redeploy verify (Deployment Protection still ON).
+
+## NOW
+- ATM card flow restored and live-verified locally. Next: commit/push code (exclude instance/store.db churn), confirm Vercel deploy, and user still needs Deployment Protection OFF + Turso for persistent writes.

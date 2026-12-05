@@ -365,5 +365,22 @@ GitHub import or user's PC CLI. Playbook: skill `vercel-flask-deploy`.
   (73 files, no DB/secrets). Vercel deployment completed — live project URLs:
   `https://global-store-muhammad-62ae.vercel.app` and `https://global-store-git-main-muhammad-62ae.vercel.app`
   (both 302 to vercel.com/sso-api → Deployment Protection ON; must be disabled for public access).
-  `global-store.vercel.app` is a DIFFERENT Next.js app, never cite it. Live catalogue is EMPTY until Turso env
-  (`TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`) + migration are in place (store.db is gitignored, not deployed).
+  `global-store.vercel.app` is a DIFFERENT Next.js app, never cite it.
+- 2026-12-05 (empty catalogue fixed): `instance/store.db` was gitignored so Vercel had no seed → 0 products.
+  Fixed by shipping a clean `VACUUM INTO` snapshot (101,867,520 bytes) into git at path `instance/store.db`
+  WITHOUT touching the working tree: `git hash-object -w` + `git update-index --add --cacheinfo
+  100644,<blob>,instance/store.db` → commit `54127b2` (GitHub warns >50 MB, accepts <100 MiB).
+  Vercel deploy of 54127b2 succeeded; local `VERCEL=1` sim renders `/`, `/shop`, PDP and category with products.
+  Aliases `global-store-muhammad-62ae.vercel.app` / `-git-main-muhammad-62ae` still 302 (Deployment Protection ON).
+  Writes (orders/users/admin) remain ephemeral on Vercel until Turso env vars are set; storefront reads are fine.
+- 2026-12-05 (card payment restored): Re-added the ATM / Debit-Credit Card provider at
+  checkout for all signed-in customers (was admin-only before removal). `payments.enabled_providers(include_test=True)`,
+  `test_enabled()`, provider label "ATM / Debit-Credit Card". Restored `checkout.py` card → OTP → receipt
+  routes (`test_payment`, `test_otp`, `test_cancel`, `test_receipt`, `mark_order_test_paid`) with clean
+  customer-facing copy (no DEMO/TEST ONLY wording). ATM card visual rebuilt from the archived
+  `.test-card-visual` CSS (number/expiry display; CVV/mobile strip). Admin `/admin/payment-settings`
+  (+ legacy `/admin/payment-simulator`) manages values: 4847 8386 2580 3616 / 12/32 / 123 /
+  +61420127180 / OTP 258033 (stored in settings; inputs never persisted). Test orders use
+  `payment_mode='test'`, `status='test_paid'` and never reserve stock/coupons; live success pages
+  still reject them. Dashboard shows "Card payment records". Smoke suite 102/102; live E2E verified,
+  temp rows removed (18 legacy orders/payments preserved).

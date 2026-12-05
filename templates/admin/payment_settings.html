@@ -1,0 +1,134 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Payment settings{% endblock %}
+{% block content %}
+<section class="simulator-hero">
+  <div>
+    <span class="chip-soft">Admin</span>
+    <h2>Payment settings</h2>
+    <p>Review gateway status and configure the card payment verification
+    values. The card → OTP → receipt journey runs without a gateway, bank or
+    real charge.</p>
+    <div class="simulator-meta">
+      <span>{{ ui.icon('shield', 15) }} Admin settings</span>
+      <span>{{ ui.icon('check', 15) }} No real payment processed</span>
+      <span>{{ ui.icon('box', 15) }} Separate order status</span>
+    </div>
+  </div>
+  <div class="simulator-hero-actions">
+    <a class="btn btn-primary" href="{{ url_for('checkout.checkout') }}">
+      {{ ui.icon('cart', 16) }} Start checkout
+    </a>
+    <small>Add products, then choose <b>ATM / Debit-Credit Card</b> at checkout.</small>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Live gateways</h2></div>
+  <div class="mini-row"><span>Stripe</span>
+    <b class="{{ 'ok-text' if config_stripe else 'muted' }}">
+      {{ 'Configured ✓' if config_stripe else 'Not configured — add STRIPE_* to .env' }}
+    </b>
+  </div>
+  <div class="mini-row"><span>PayPal</span>
+    <b class="{{ 'ok-text' if config_paypal else 'muted' }}">
+      {{ 'Configured ✓' if config_paypal else 'Not configured — add PAYPAL_* to .env' }}
+    </b>
+  </div>
+  <p class="muted pad">These are read-only status checks. Stripe and PayPal
+  credentials and settings are not changed on this page.</p>
+</section>
+
+<div class="simulator-grid mt-2">
+  <section class="panel form-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Card payment verification</h2>
+        <p class="test-records-sub">Values are used to verify card details at checkout.</p>
+      </div>
+      <span class="order-status {{ 'st-test_succeeded' if config_test else 'st-test_cancelled' }}">
+        {{ 'Enabled' if config_test else 'Disabled' }}
+      </span>
+    </div>
+    <form method="post" class="form-grid">
+      {{ ui.csrf() }}
+      <label class="full checkbox-label">
+        <input type="checkbox" name="test_payments_enabled" {{ 'checked' if data.test_payments_enabled == '1' }}>
+        <span>Enable card payment at checkout</span>
+      </label>
+      <label class="full checkbox-label">
+        <input type="checkbox" name="test_force_success" {{ 'checked' if data.test_force_success == '1' }}>
+        <span>Force success — any card + OTP passes (testing)</span>
+      </label>
+      <label class="full">ATM Card Number
+        <input type="text" name="test_card_ref" value="{{ data.test_card_ref }}" inputmode="numeric" autocomplete="off" required>
+      </label>
+      <label>Expiry Date
+        <input type="text" name="test_card_expiry" value="{{ data.test_card_expiry }}" placeholder="MM/YY" maxlength="5" autocomplete="off" required>
+      </label>
+      <label>CVV
+        <input type="text" name="test_card_cvv" value="{{ data.test_card_cvv }}" inputmode="numeric" maxlength="4" autocomplete="off" required>
+      </label>
+      <label class="full">Mobile Number
+        <input type="tel" name="test_mobile" value="{{ data.test_mobile }}" inputmode="tel" autocomplete="off" required>
+      </label>
+      <label>OTP
+        <input type="text" name="test_otp" value="{{ data.test_otp }}" inputmode="numeric" maxlength="8" autocomplete="off" required>
+      </label>
+      <div class="full simulator-warning">
+        {{ ui.icon('shield', 18) }}
+        <span><b>Card verification values.</b> Card numbers, CVV codes and OTPs
+        are compared in memory only and are never stored.</span>
+      </div>
+      <button class="btn btn-primary" type="submit">Save payment settings</button>
+    </form>
+  </section>
+
+  <aside class="side-stack">
+    <section class="panel">
+      <div class="panel-head"><h2>How card payment works</h2></div>
+      <ol class="simulator-steps">
+        <li><b>Shop the storefront</b><span>Sign in and add products to the cart.</span></li>
+        <li><b>Choose ATM / Debit-Credit Card</b><span>The option appears at checkout.</span></li>
+        <li><b>Enter the card values</b><span>Card reference, expiry, CVV and mobile.</span></li>
+        <li><b>Verify the OTP</b><span>Wrong values show the failure screen.</span></li>
+        <li><b>Get the receipt</b><span>Separate from live gateway revenue and stock.</span></li>
+      </ol>
+    </section>
+  </aside>
+</div>
+
+<section class="panel mt-2 test-records-panel">
+  <div class="panel-head">
+    <div>
+      <h2>Card payment records</h2>
+      <p class="test-records-sub">Never counted as live revenue</p>
+    </div>
+    <a href="{{ url_for('admin.orders') }}">All orders</a>
+  </div>
+  {% if recent_test_payments %}
+  <div class="table-wrap">
+    <table class="table test-records-table">
+      <thead>
+        <tr><th>Order ID</th><th>Customer</th><th>Status</th><th>Amount</th><th class="hide-sm">Created</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for r in recent_test_payments %}
+        {% set ts = r.test_payment_status or 'created' %}
+        <tr>
+          <td><b class="mono">{{ r.order_no }}</b></td>
+          <td class="test-record-email">{{ r.email }}</td>
+          <td><span class="order-status st-test-{{ ts }}">{{ ts|replace('_',' ')|title }}</span></td>
+          <td>{{ money(r.total_cents, r.currency) }}</td>
+          <td class="hide-sm">{{ r.created_at[:16] }}</td>
+          <td><a class="btn btn-ghost btn-xs" href="{{ url_for('admin.order_detail', oid=r.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted test-records-empty">No card payment orders yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

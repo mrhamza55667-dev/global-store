@@ -387,6 +387,46 @@
   });
 
   /* ------------------------------------------------------------------ */
+  /* Card payment form                                                  */
+  /* ------------------------------------------------------------------ */
+  const testCard = document.getElementById("card_number");
+  if (testCard) {
+    testCard.addEventListener("input", () => {
+      const digits = testCard.value.replace(/\D/g, "").slice(0, 19);
+      testCard.value = digits.replace(/(.{4})/g, "$1 ").trim();
+    });
+  }
+  const testExpiry = document.getElementById("card_expiry");
+  if (testExpiry) {
+    testExpiry.addEventListener("input", () => {
+      const digits = testExpiry.value.replace(/\D/g, "").slice(0, 4);
+      testExpiry.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    });
+  }
+  const testCvv = document.getElementById("card_cvv");
+  if (testCvv) {
+    testCvv.addEventListener("input", () => {
+      testCvv.value = testCvv.value.replace(/\D/g, "").slice(0, 4);
+    });
+  }
+  document.querySelectorAll("[data-payment-form]").forEach((form) => {
+    form.addEventListener("submit", () => {
+      if (!form.checkValidity()) return;
+      const card = form.closest(".testpay-card");
+      const overlay = card?.querySelector("[data-processing]");
+      const button = form.querySelector("button[type='submit']");
+      if (overlay) overlay.hidden = false;
+      if (button) {
+        button.disabled = true;
+        if (button.dataset.submitLabel) {
+          button.textContent = button.dataset.submitLabel;
+        }
+      }
+    });
+  });
+  document.getElementById("testpayError")?.focus();
+
+  /* ------------------------------------------------------------------ */
   /* Receipt printing                                                   */
   /* ------------------------------------------------------------------ */
   document.querySelector("[data-print-receipt]")?.addEventListener("click", () => {

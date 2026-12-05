@@ -13,6 +13,20 @@
     <div class="order-status-big st-{{ order.status }}">{{ 'Paid' if order.status == 'test_paid' else order.status|replace('_',' ')|title }}</div>
   </div>
 
+  {% if order.payment_mode == 'test' %}
+  <div class="test-order-banner" role="note">
+    <div>
+      <b>Card payment</b>
+      <span>Status: {{ order.test_payment_status|replace('_',' ')|title or 'Not started' }}.</span>
+    </div>
+    {% if order.status == 'test_paid' %}
+      <a class="btn btn-dark btn-sm" href="{{ url_for('checkout.test_receipt', order_no=order.order_no) }}">View receipt</a>
+    {% elif order.status == 'pending_payment' %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('checkout.test_payment', order_no=order.order_no) }}">Continue payment</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if order.status in ('paid','processing','shipped','delivered') %}
   <div class="track-steps">
     {% set idx = steps.index(order.status) if order.status in steps else 0 %}
@@ -60,7 +74,7 @@
       <div class="co-block">
         <h3>Payments</h3>
         {% for pay in payments %}
-          <div class="pay-row"><b>{{ pay.provider|title }}</b><span class="pay-status st-{{ pay.status }}">{{ pay.status|replace('_',' ')|title }}</span></div>
+          <div class="pay-row"><b>{% if pay.provider == 'test' %}ATM / Debit-Credit Card{% else %}{{ pay.provider|title }}{% endif %}</b><span class="pay-status st-{{ pay.status }}">{{ pay.status|replace('_',' ')|title }}</span></div>
         {% endfor %}
         {% if order.payment_mode != 'test' and order.status in ('paid','processing','shipped','delivered') %}
         <a class="btn btn-ghost btn-sm w-full mt-2" href="{{ url_for('checkout.payment_receipt', order_no=order.order_no) }}">

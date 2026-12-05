@@ -28,6 +28,7 @@
       <a class="{{ 'active' if request.endpoint=='admin.currencies' }}" href="{{ url_for('admin.currencies') }}">{{ ui.icon('globe') }} Currencies</a>
       <a class="{{ 'active' if request.endpoint=='admin.returns' }}" href="{{ url_for('admin.returns') }}">{{ ui.icon('bag') }} Returns</a>
       <a class="{{ 'active' if request.endpoint=='admin.import_catalog' }}" href="{{ url_for('admin.import_catalog') }}">{{ ui.icon('download') }} Import</a>
+      <a class="{{ 'active' if request.endpoint in ('admin.payment_settings','admin.payment_simulator') }}" href="{{ url_for('admin.payment_settings') }}">{{ ui.icon('shield') }} Payment settings</a>
       <a class="{{ 'active' if request.endpoint=='admin.settings' }}" href="{{ url_for('admin.settings') }}">{{ ui.icon('settings') }} Settings</a>
     </nav>
     <div class="admin-side-foot">

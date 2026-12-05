@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Card payment · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container testpay-page">
+  <div class="testpay-head">
+    <div>
+      <h1>Complete your card payment</h1>
+      <p>Order <b class="mono">{{ order.order_no }}</b> · {{ 'Mobile OTP' if stage == 'otp' else 'Card details' }} step</p>
+    </div>
+    <div class="testpay-amount">
+      <small>Amount due</small>
+      <b>{{ money(order.total_cents, order.currency) }}</b>
+      <span>{{ 'OTP verification' if stage == 'otp' else 'ATM / debit-credit card' }}</span>
+    </div>
+  </div>
+
+  {% if state == 'failed' %}
+  <div class="testpay-failure" role="alert">
+    {{ ui.icon('x', 20) }}
+    <div>
+      <b>PAYMENT FAILED</b>
+      <span>{{ test_msgs.failed }} — please check the highlighted values and try again.</span>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if errors %}
+  <div class="testpay-alert" id="testpayError" role="alert" tabindex="-1">
+    <b>There is a problem</b>
+    <ul>
+      {% for field, message in errors.items() %}
+      <li><a href="#{{ field }}">{{ message }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <ol class="testpay-steps" aria-label="Payment progress">
+    <li class="{{ 'done' if stage == 'otp' else 'active' }}"><span>1</span> Card details</li>
+    <li class="{{ 'active' if stage == 'otp' else '' }}"><span>2</span> Mobile OTP</li>
+    <li><span>3</span> Receipt</li>
+  </ol>
+
+  <div class="testpay-layout">
+    <section class="testpay-card testpay-card-{{ state }}">
+      {% if stage == 'otp' %}
+      <header class="testpay-section-head">
+        <span class="testpay-icon">{{ ui.icon('shield', 22) }}</span>
+        <div>
+          <h2>Verify the OTP</h2>
+          <p>We sent a code to the mobile number ending <b>{{ mobile_last4 }}</b>.</p>
+        </div>
+      </header>
+
+      <form method="post" action="{{ url_for('checkout.test_otp', order_no=order.order_no) }}"
+            class="testpay-form" data-payment-form>
+        {{ ui.csrf() }}
+        <div class="otp-field">
+          <label for="otp">OTP</label>
+          <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="off"
+                 maxlength="8" placeholder="Enter the OTP" required
+                 aria-describedby="otp-help {{ 'otp-error' if errors.otp }}"
+                 {{ 'aria-invalid="true"' if errors.otp|safe }}>
+          <span id="otp-help" class="field-help">Enter the code sent to your mobile.
+            {% if attempts_left is not none %}{{ attempts_left }} attempt(s) left.{% endif %}</span>
+          {% if errors.otp %}<p class="field-err" id="otp-error" role="alert">{{ errors.otp }}</p>{% endif %}
+        </div>
+
+        <div class="testpay-actions">
+          <button class="btn btn-primary btn-lg" type="submit" data-submit-label="Verifying OTP…">
+            Verify OTP {{ ui.icon('chev', 16) }}
+          </button>
+          <a class="btn btn-ghost" href="{{ url_for('checkout.test_payment', order_no=order.order_no, change=1) }}">Change card details</a>
+        </div>
+      </form>
+      {% else %}
+      <header class="testpay-section-head">
+        <span class="testpay-icon">{{ ui.icon('cart', 22) }}</span>
+        <div>
+          <h2>Card details</h2>
+          <p>Enter the card number, expiry, CVV and mobile number.</p>
+        </div>
+      </header>
+
+      <div class="test-card-visual" role="img" aria-label="Card preview">
+        <div class="tcv-top"><span>GLOBAL STORE</span><span>ATM / DEBIT-CARD</span></div>
+        <div class="tcv-chip" aria-hidden="true"></div>
+        <div class="tcv-number">{{ card_display }}</div>
+        <div class="tcv-bottom">
+          <span>CARD HOLDER<br><b>{{ order.email.split('@')[0]|upper }}</b></span>
+          <span>VALID THRU<br><b>{{ card_expiry }}</b></span>
+        </div>
+      </div>
+
+      <div class="testpay-values" role="note">
+        <span>CVV <code>{{ card_cvv }}</code></span>
+        <span>Mobile <code>{{ card_mobile }}</code></span>
+      </div>
+
+      <form method="post" action="{{ url_for('checkout.test_payment', order_no=order.order_no) }}"
+            class="testpay-form" data-payment-form>
+        {{ ui.csrf() }}
+        <label for="card_number">ATM Card Number</label>
+        <input id="card_number" name="card_number" type="text" inputmode="numeric"
+               autocomplete="off" spellcheck="false" maxlength="23"
+               placeholder="0000 0000 0000 0000" required
+               aria-describedby="card-help {{ 'card_number-error' if errors.card_number }}"
+               {{ 'aria-invalid="true"' if errors.card_number|safe }}>
+        <span id="card-help" class="field-help">Enter the card number shown above.</span>
+        {% if errors.card_number %}<p class="field-err" id="card_number-error" role="alert">{{ errors.card_number }}</p>{% endif %}
+
+        <div class="testpay-two">
+          <div>
+            <label for="card_expiry">Expiry Date</label>
+            <input id="card_expiry" name="card_expiry" type="text" inputmode="numeric"
+                   autocomplete="off" maxlength="5" placeholder="MM/YY" required
+                   aria-describedby="{{ 'card_expiry-error' if errors.card_expiry }}"
+                   {{ 'aria-invalid="true"' if errors.card_expiry|safe }}>
+            {% if errors.card_expiry %}<p class="field-err" id="card_expiry-error" role="alert">{{ errors.card_expiry }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="card_cvv">CVV</label>
+            <input id="card_cvv" name="card_cvv" type="text" inputmode="numeric"
+                   autocomplete="off" maxlength="4" placeholder="123" required
+                   aria-describedby="{{ 'card_cvv-error' if errors.card_cvv }}"
+                   {{ 'aria-invalid="true"' if errors.card_cvv|safe }}>
+            {% if errors.card_cvv %}<p class="field-err" id="card_cvv-error" role="alert">{{ errors.card_cvv }}</p>{% endif %}
+          </div>
+        </div>
+
+        <label for="mobile">Mobile Number</label>
+        <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="off"
+               maxlength="24" placeholder="Mobile Number" required
+               aria-describedby="mobile-help {{ 'mobile-error' if errors.mobile }}"
+               {{ 'aria-invalid="true"' if errors.mobile|safe }}>
+        <span id="mobile-help" class="field-help">The OTP is sent to this number.</span>
+        {% if errors.mobile %}<p class="field-err" id="mobile-error" role="alert">{{ errors.mobile }}</p>{% endif %}
+
+        <div class="testpay-actions">
+          <button class="btn btn-primary btn-lg" type="submit" data-submit-label="Processing payment…">
+            Verify card {{ ui.icon('chev', 16) }}
+          </button>
+        </div>
+      </form>
+      {% endif %}
+
+      <div class="testpay-processing" data-processing hidden role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Processing payment…</span>
+      </div>
+
+      <footer class="testpay-foot">
+        <form method="post" action="{{ url_for('checkout.test_cancel', order_no=order.order_no) }}" id="cancelTestForm">
+          {{ ui.csrf() }}
+          <button class="link-btn" type="submit">Cancel payment</button>
+        </form>
+        <span>{{ ui.icon('shield', 14) }} Secure card verification.</span>
+      </footer>
+    </section>
+
+    <aside class="cart-summary testpay-summary">
+      <h3>Order summary</h3>
+      <div class="co-items">
+        {% for it in items %}
+        <div class="co-item">
+          <div><span class="co-item-name">{{ it.name }}</span>
+            {% if it.variant_label %}<small>{{ it.variant_label }}</small>{% endif %}
+            <small>Qty {{ it.qty }}</small></div>
+          <span class="oi-money">{{ money(it.total_cents, order.currency) }}
+            {% if it.original_unit_price_cents and it.original_unit_price_cents > it.unit_price_cents %}
+            <s class="price-was">{{ money(it.original_unit_price_cents * it.qty, order.currency) }}</s>
+            {% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="sum-row"><span>Subtotal</span><b>{{ money(order.subtotal_cents + order.sale_discount_cents, order.currency) }}</b></div>
+      {% if order.sale_discount_cents %}
+      <div class="sum-row sum-sale"><span>Storewide sale · {{ order.sale_pct }}% OFF</span><b>−{{ money(order.sale_discount_cents, order.currency) }}</b></div>
+      {% endif %}
+      <div class="sum-row"><span>Shipping</span><b>{{ money(order.shipping_cents, order.currency) }}</b></div>
+      <div class="sum-row"><span>Tax</span><b>{{ money(order.tax_cents, order.currency) }}</b></div>
+      {% if order.discount_cents %}<div class="sum-row sum-disc"><span>Discount</span><b>−{{ money(order.discount_cents, order.currency) }}</b></div>{% endif %}
+      <div class="sum-total"><span>Total</span><b>{{ money(order.total_cents, order.currency) }}</b></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

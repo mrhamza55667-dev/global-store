@@ -10,7 +10,7 @@ import json
 import requests
 from flask import current_app
 
-from helpers import currency_decimals
+from helpers import currency_decimals, get_setting
 
 try:
     import stripe  # type: ignore
@@ -30,22 +30,30 @@ def paypal_enabled():
                 and current_app.config.get("PAYPAL_CLIENT_SECRET"))
 
 
-def enabled_providers():
-    """Live, configured payment providers.
+def test_enabled():
+    """Card verification provider availability (admin settings switch)."""
+    return str(get_setting("test_payments_enabled", "1")) == "1"
 
-    Only real gateways are returned. There is no sandbox/test provider: an
-    order can be marked paid only after Stripe/PayPal confirms it.
+
+def enabled_providers(include_test=False):
+    """Configured payment providers.
+
+    Live gateways appear when their API keys are present. The card
+    verification provider is added when its admin setting is enabled.
     """
     out = []
     if stripe_enabled():
         out.append("stripe")
     if paypal_enabled():
         out.append("paypal")
+    if include_test and test_enabled():
+        out.append("test")
     return out
 
 
 def provider_label(provider):
-    return {"stripe": "Stripe", "paypal": "PayPal"}.get(provider, provider.title())
+    return {"stripe": "Stripe", "paypal": "PayPal",
+            "test": "ATM / Debit-Credit Card"}.get(provider, provider.title())
 
 
 # --------------------------------------------------------------------------- #

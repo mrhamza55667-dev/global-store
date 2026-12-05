@@ -56,7 +56,7 @@
     <section class="panel">
       <div class="panel-head"><h2>Payments</h2></div>
         {% for pay in payments %}
-        <div class="mini-row"><span>{{ pay.provider|title }} · <code>{{ (pay.provider_ref or 'no reference')[:18] }}</code></span><b>{{ pay.status|replace('_',' ')|title }}</b></div>
+        <div class="mini-row"><span>{% if pay.provider == 'test' %}ATM / Debit-Credit Card{% else %}{{ pay.provider|title }}{% endif %} · <code>{{ (pay.provider_ref or 'no reference')[:18] }}</code></span><b>{{ pay.status|replace('_',' ')|title }}</b></div>
       {% else %}<p class="muted">No payment records.</p>{% endfor %}
     </section>
   </div>

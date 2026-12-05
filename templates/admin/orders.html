@@ -4,7 +4,7 @@
 {% block content %}
 <div class="filter-tabs">
   <a class="{{ 'active' if not status }}" href="{{ url_for('admin.orders') }}">All</a>
-  {% for s in ['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'] %}
+  {% for s in ['pending_payment','paid','processing','shipped','delivered','test_paid','cancelled','refunded'] %}
     <a class="{{ 'active' if status==s }}" href="{{ url_for('admin.orders', status=s) }}">{{ s|replace('_',' ')|title }} ({{ counts.get(s,0) }})</a>
   {% endfor %}
 </div>

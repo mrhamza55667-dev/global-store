@@ -43,17 +43,17 @@
         {% if providers %}
           <div class="pay-options">
             {% for pv in providers %}
-            <label class="pay-opt {{ 'sel' if loop.first }}">
+            <label class="pay-opt {{ 'sel' if loop.first }} {{ 'pay-opt-test' if pv == 'test' }}">
               <input type="radio" name="provider" value="{{ pv }}" {{ 'checked' if loop.first }}>
               <span class="pay-opt-body">
-                <b>{% if pv == 'stripe' %}Stripe{% elif pv == 'paypal' %}PayPal{% else %}{{ pv|title }}{% endif %}</b>
-                <span>{% if pv == 'stripe' %}Card, Apple Pay, Google Pay & more via Stripe{% elif pv == 'paypal' %}Pay with your PayPal balance or card{% else %}Secure payment{% endif %}</span>
+                <b>{% if pv == 'stripe' %}Stripe{% elif pv == 'paypal' %}PayPal{% else %}ATM / Debit-Credit Card{% endif %}</b>
+                <span>{% if pv == 'stripe' %}Card, Apple Pay, Google Pay & more via Stripe{% elif pv == 'paypal' %}Pay with your PayPal balance or card{% else %}Card number + mobile OTP verification{% endif %}</span>
               </span>
-              <span class="pay-logo">{% if pv == 'stripe' %}stripe{% elif pv == 'paypal' %}PayPal{% else %}{{ pv|upper }}{% endif %}</span>
+              <span class="pay-logo">{% if pv == 'stripe' %}stripe{% elif pv == 'paypal' %}PayPal{% else %}ATM{% endif %}</span>
             </label>
             {% endfor %}
           </div>
-          <p class="pay-secure">{{ ui.icon('shield',16) }} Live gateways open their own secure page. Card data never touches our servers.</p>
+          <p class="pay-secure">{{ ui.icon('shield',16) }} {% if 'test' in providers %}Card payment is verified on the next step. {% endif %}Live gateways open their own secure page. Card data never touches our servers.</p>
         {% else %}
           <div class="notice notice-warn">
             <b>Payment gateways are not configured yet.</b>

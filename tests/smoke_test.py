@@ -204,7 +204,14 @@ with app.test_client() as c:
     check("checkout page renders", c.get("/checkout").status_code == 200)
     check("checkout shows sale subtotal and savings",
           b"50% OFF" in co_page and b"$130.00" in co_page and b"$259.98" in co_page)
-    check("checkout blocks without gateway", b"Payment gateways are not configured" in c.get("/checkout").data)
+    with app.app_context():
+        from helpers import set_setting as _set
+        _set("test_payments_enabled", "0")
+    check("checkout blocks without any provider",
+          b"Payment gateways are not configured" in c.get("/checkout").data)
+    with app.app_context():
+        from helpers import set_setting as _set
+        _set("test_payments_enabled", "1")
 
     r = c.post("/wishlist/toggle", data={"csrf_token": t, "product_id": pid},
                headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"})
@@ -258,25 +265,93 @@ with app.test_client() as c:
                                                   "reason": "Wrong size"})
     check("return request accepted", r.status_code == 302)
 
-    # --- payments: live gateways only, no private simulator ---------------
+    # --- card payment provider at checkout --------------------------------
+    with app.app_context():
+        from helpers import set_setting
+        set_setting("test_payments_enabled", "1")
+        set_setting("test_card_ref", "4847838625803616")
+        set_setting("test_card_expiry", "12/32")
+        set_setting("test_card_cvv", "123")
+        set_setting("test_mobile", "+61420127180")
+        set_setting("test_otp", "258033")
+        set_setting("test_force_success", "0")
     r = c.get("/checkout")
-    check("customer checkout offers no test/simulator provider", r.status_code == 200
-          and b'value="test"' not in r.data
-          and b"Test payment" not in r.data
-          and b"simulator" not in r.data.lower()
-          and b"Payment gateways are not configured yet" in r.data)
+    check("checkout offers ATM / Debit-Credit Card", r.status_code == 200
+          and b'value="test"' in r.data
+          and b"ATM / Debit-Credit Card" in r.data)
+    check("checkout has no demo/test-only wording", b"DEMO" not in r.data.upper()
+          and b"TEST ONLY" not in r.data.upper()
+          and b"simulator" not in r.data.lower())
+
+    with app.app_context():
+        stock_before = query("SELECT stock FROM products WHERE id=?", (pid,), one=True)["stock"]
     t = token(c, "/checkout")
     r = c.post("/checkout/place", data={
         "csrf_token": t, "full_name": "Smoke Buyer", "line1": "1 Main St",
         "city": "NY", "postal": "10001", "country": "US", "phone": "5551111",
         "provider": "test",
     })
+    check("card order starts and redirects to card page", r.status_code in (302, 303)
+          and "/checkout/test/" in r.headers["Location"])
     with app.app_context():
-        blocked = query("SELECT id FROM orders WHERE payment_mode='test'", one=True)
-    check("a test-provider order cannot be created", r.status_code == 302 and blocked is None)
-    check("customer cannot reach admin payment pages",
-          c.get("/admin/payment-settings").status_code in (403, 404)
-          and c.get("/admin/payment-simulator").status_code in (403, 404))
+        torder = query("SELECT * FROM orders WHERE payment_mode='test' ORDER BY id DESC", one=True)
+        stock_after = query("SELECT stock FROM products WHERE id=?", (pid,), one=True)["stock"]
+    check("card order stored with pending status",
+          torder and torder["status"] == "pending_payment")
+    check("card order does not touch stock", stock_before == stock_after)
+    order_no = torder["order_no"]
+
+    r = c.get(f"/checkout/test/{order_no}")
+    check("card page renders with ATM card visual", r.status_code == 200
+          and b"test-card-visual" in r.data
+          and b"4847 8386 2580 3616" in r.data
+          and b"ATM Card Number" in r.data
+          and b"DEMO" not in r.data.upper()
+          and b"TEST ONLY" not in r.data.upper())
+
+    t = token(c, f"/checkout/test/{order_no}")
+    r = c.post(f"/checkout/test/{order_no}", data={
+        "csrf_token": t, "card_number": "4111111111111111",
+        "card_expiry": "12/32", "card_cvv": "123", "mobile": "+61420127180"})
+    check("wrong card shows failure", r.status_code == 200
+          and b"PAYMENT FAILED" in r.data)
+
+    t = token(c, f"/checkout/test/{order_no}")
+    r = c.post(f"/checkout/test/{order_no}", data={
+        "csrf_token": t, "card_number": "4847 8386 2580 3616",
+        "card_expiry": "1232", "card_cvv": "123", "mobile": "+61420127180"})
+    check("correct card advances to OTP", r.status_code == 302
+          and r.headers["Location"].endswith(f"/checkout/test/{order_no}/otp"))
+
+    t = token(c, f"/checkout/test/{order_no}/otp")
+    r = c.post(f"/checkout/test/{order_no}/otp", data={"csrf_token": t, "otp": "000000"})
+    check("wrong OTP shows failure", r.status_code == 200
+          and b"PAYMENT FAILED" in r.data)
+
+    t = token(c, f"/checkout/test/{order_no}/otp")
+    r = c.post(f"/checkout/test/{order_no}/otp", data={"csrf_token": t, "otp": "258033"})
+    check("correct OTP reaches receipt", r.status_code == 302
+          and "/receipt" in r.headers["Location"])
+    with app.app_context():
+        torder = query("SELECT * FROM orders WHERE order_no=?", (order_no,), one=True)
+        tpay = query("SELECT * FROM payments WHERE order_id=? AND provider='test'",
+                     (torder["id"],), one=True)
+        raw = (tpay["raw"] or "").lower()
+    check("card order marked paid separately", torder["status"] == "test_paid"
+          and torder["test_payment_status"] == "succeeded")
+    check("card payment row succeeded", tpay["status"] == "test_succeeded")
+    check("no card data persisted", "4847" not in raw and "258033" not in raw)
+
+    r = c.get(f"/checkout/test/{order_no}/receipt")
+    check("receipt has clean labels", r.status_code == 200
+          and b"ATM / Debit-Credit Card" in r.data
+          and b"DEMO" not in r.data.upper()
+          and b"TEST ONLY" not in r.data.upper()
+          and b"SIM-" in r.data)
+    check("live success page rejects card order",
+          c.get(f"/checkout/success/{order_no}").status_code == 404)
+    check("customer cannot reach admin payment settings",
+          c.get("/admin/payment-settings").status_code in (403, 404))
 
 with app.test_client() as a:
     check("anonymous admin payment pages are not public",
@@ -286,24 +361,44 @@ with app.test_client() as a:
                                "password": "ChangeMe123!"})
     check("admin login redirects", r.status_code == 302 and r.headers["Location"].endswith("/admin/"))
 
-    # --- admin: no simulator surface remains ------------------------------
-    check("admin payment routes are removed",
-          a.get("/admin/payment-settings").status_code == 404
-          and a.get("/admin/payment-simulator").status_code == 404)
+    # --- admin payment settings -------------------------------------------
+    sim_page = a.get("/admin/payment-settings")
+    check("admin payment settings renders", sim_page.status_code == 200
+          and b"Payment settings" in sim_page.data
+          and b"ATM Card Number" in sim_page.data
+          and b"Live gateways" in sim_page.data
+          and b"DEMO" not in sim_page.data.upper())
+    check("trailing-slash and legacy URLs render",
+          a.get("/admin/payment-settings/").status_code == 200
+          and a.get("/admin/payment-simulator").status_code == 200)
     dash = a.get("/admin/")
-    check("admin dashboard renders without a simulator panel",
-          dash.status_code == 200
-          and b"Private payment simulator" not in dash.data
-          and b"simulator" not in dash.data.lower()
+    check("admin dashboard shows card payment records", dash.status_code == 200
+          and b"Card payment records" in dash.data
           and b"Category targets" in dash.data)
-    settings_page = a.get("/admin/settings")
-    check("admin settings render without test-payment rows",
-          settings_page.status_code == 200
-          and b"Test payment" not in settings_page.data
-          and b"Open payment settings" not in settings_page.data)
-    check("admin payment-settings links are gone",
-          b"/admin/payment-settings" not in dash.data
-          and b"/admin/payment-settings" not in settings_page.data)
+
+    t = token(a, "/admin/payment-settings")
+    r = a.post("/admin/payment-settings", data={
+        "csrf_token": t, "test_payments_enabled": "on",
+        "test_card_ref": "4847838625803616", "test_card_expiry": "12 32",
+        "test_card_cvv": "123", "test_mobile": "+61420127180",
+        "test_otp": "258033",
+    })
+    check("admin card settings save", r.status_code == 302)
+    with app.app_context():
+        from helpers import get_setting
+        from checkout import verify_payment
+        check("expiry saved canonically", get_setting("test_card_expiry") == "12/32")
+        good_ok, good_msg = verify_payment({
+            "card_number": "4847 8386 2580 3616", "expiry": "1232",
+            "cvv": "123", "phone": "+614 201 271 80", "otp": "258033"})
+        bad_ok, bad_msg = verify_payment({
+            "card_number": "4847838625803616", "expiry": "12/32",
+            "cvv": "123", "phone": "+61420127180", "otp": "000000"})
+    check("verify_payment accepts the configured card",
+          good_ok and good_msg == "Payment Successful")
+    check("verify_payment rejects a wrong OTP",
+          not bad_ok and bad_msg == "Payment Failed")
+
     check("admin products render", a.get("/admin/products").status_code == 200)
     check("admin categories hierarchy renders", b"Category hierarchy" in a.get("/admin/categories").data)
 
