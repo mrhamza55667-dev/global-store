@@ -184,3 +184,9 @@ GOAL: Restore the original card payment flow (ATM card visual, fixed test card +
 
 ## NOW
 - ATM card flow restored and live-verified locally. Next: commit/push code (exclude instance/store.db churn), confirm Vercel deploy, and user still needs Deployment Protection OFF + Turso for persistent writes.
+
+### 2026-12-05 (card page cleanup)
+- [x] Removed ATM card preview + cardholder/card-number display from `test_payment.html`.
+- [x] Removed sample CVV/mobile value strip; CVV empty, placeholder "Enter CVV".
+- [x] Kept all four inputs and the card → OTP → receipt flow; admin settings unchanged.
+- [x] Smoke suite 103/103; live E2E verified; responsive breakpoints intact (900/720/420/360).

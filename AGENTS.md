@@ -384,3 +384,9 @@ GitHub import or user's PC CLI. Playbook: skill `vercel-flask-deploy`.
   `payment_mode='test'`, `status='test_paid'` and never reserve stock/coupons; live success pages
   still reject them. Dashboard shows "Card payment records". Smoke suite 102/102; live E2E verified,
   temp rows removed (18 legacy orders/payments preserved).
+- 2026-12-05 (card page cleaned): Customer card payment page (`templates/test_payment.html`)
+  no longer shows the ATM card preview, cardholder name, card number, or CVV/mobile value
+  strip. CVV input is always empty with placeholder "Enter CVV"; card number placeholder is
+  neutral ("Enter card number"). Fields (card number, expiry, CVV, mobile) and the card → OTP →
+  receipt flow are unchanged; server no longer passes card display values to the customer page.
+  Admin `/admin/payment-settings` still manages the fixed values. Smoke suite 103/103; live E2E verified.

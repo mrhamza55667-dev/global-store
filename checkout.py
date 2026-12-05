@@ -395,14 +395,10 @@ def _test_render(order, stage="card", state="card", errors=None, attempts_left=N
     payments_rows = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC",
                           (order["id"],))
     cfg = _test_config()
-    card_display = " ".join(cfg["card_ref"][i:i + 4]
-                            for i in range(0, len(cfg["card_ref"]), 4))
     return render_template(
         "test_payment.html", order=order, items=items, address=address,
         payments=payments_rows, stage=stage, state=state, errors=errors or {},
         attempts_left=attempts_left, test_msgs=TEST_MESSAGES,
-        card_display=card_display, card_expiry=cfg["expiry"],
-        card_cvv=cfg["cvv"], card_mobile="+" + cfg["mobile"] if cfg["mobile"] else "",
         mobile_last4=cfg["mobile"][-4:],
         max_attempts=TEST_MAX_OTP_ATTEMPTS)
 

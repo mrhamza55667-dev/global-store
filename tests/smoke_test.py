@@ -302,12 +302,25 @@ with app.test_client() as c:
     order_no = torder["order_no"]
 
     r = c.get(f"/checkout/test/{order_no}")
-    check("card page renders with ATM card visual", r.status_code == 200
-          and b"test-card-visual" in r.data
-          and b"4847 8386 2580 3616" in r.data
+    check("card page renders without card preview or sample values",
+          r.status_code == 200
+          and b"test-card-visual" not in r.data
+          and b"testpay-values" not in r.data
+          and b"4847" not in r.data
+          and b"CARD HOLDER" not in r.data
           and b"ATM Card Number" in r.data
+          and b"Expiry Date" in r.data
+          and b"CVV" in r.data
+          and b"Mobile Number" in r.data
+          and b"Enter CVV" in r.data
           and b"DEMO" not in r.data.upper()
           and b"TEST ONLY" not in r.data.upper())
+    # CVV must never be prefilled or displayed as a value.
+    import re as _re
+    cvv_input = _re.search(rb'<input[^>]*id="card_cvv"[^>]*>', r.data)
+    check("CVV input empty with neutral placeholder",
+          bool(cvv_input) and b'value=' not in cvv_input.group(0)
+          and b'placeholder="Enter CVV"' in cvv_input.group(0))
 
     t = token(c, f"/checkout/test/{order_no}")
     r = c.post(f"/checkout/test/{order_no}", data={

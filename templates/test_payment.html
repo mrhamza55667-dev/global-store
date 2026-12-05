@@ -84,31 +84,16 @@
         </div>
       </header>
 
-      <div class="test-card-visual" role="img" aria-label="Card preview">
-        <div class="tcv-top"><span>GLOBAL STORE</span><span>ATM / DEBIT-CARD</span></div>
-        <div class="tcv-chip" aria-hidden="true"></div>
-        <div class="tcv-number">{{ card_display }}</div>
-        <div class="tcv-bottom">
-          <span>CARD HOLDER<br><b>{{ order.email.split('@')[0]|upper }}</b></span>
-          <span>VALID THRU<br><b>{{ card_expiry }}</b></span>
-        </div>
-      </div>
-
-      <div class="testpay-values" role="note">
-        <span>CVV <code>{{ card_cvv }}</code></span>
-        <span>Mobile <code>{{ card_mobile }}</code></span>
-      </div>
-
       <form method="post" action="{{ url_for('checkout.test_payment', order_no=order.order_no) }}"
             class="testpay-form" data-payment-form>
         {{ ui.csrf() }}
         <label for="card_number">ATM Card Number</label>
         <input id="card_number" name="card_number" type="text" inputmode="numeric"
                autocomplete="off" spellcheck="false" maxlength="23"
-               placeholder="0000 0000 0000 0000" required
+               placeholder="Enter card number" required
                aria-describedby="card-help {{ 'card_number-error' if errors.card_number }}"
                {{ 'aria-invalid="true"' if errors.card_number|safe }}>
-        <span id="card-help" class="field-help">Enter the card number shown above.</span>
+        <span id="card-help" class="field-help">Enter your card number.</span>
         {% if errors.card_number %}<p class="field-err" id="card_number-error" role="alert">{{ errors.card_number }}</p>{% endif %}
 
         <div class="testpay-two">
@@ -123,7 +108,7 @@
           <div>
             <label for="card_cvv">CVV</label>
             <input id="card_cvv" name="card_cvv" type="text" inputmode="numeric"
-                   autocomplete="off" maxlength="4" placeholder="123" required
+                   autocomplete="off" maxlength="4" placeholder="Enter CVV" required
                    aria-describedby="{{ 'card_cvv-error' if errors.card_cvv }}"
                    {{ 'aria-invalid="true"' if errors.card_cvv|safe }}>
             {% if errors.card_cvv %}<p class="field-err" id="card_cvv-error" role="alert">{{ errors.card_cvv }}</p>{% endif %}
