@@ -359,3 +359,11 @@ STRIPE_*/PAYPAL_*/BASE_URL. Cannot run Vercel CLI here (Termux Node broken) →
 GitHub import or user's PC CLI. Playbook: skill `vercel-flask-deploy`.
 
 - Global Store GitHub repo: https://github.com/mrhamza55667-dev/global-store.git (main)
+- 2026-12-05: Full backup verified `backups/store.db.pre-turso-migration.20261205-152156.bak` (SHA256 matches original). Original data untouched.
+- 2026-12-05 (deploy): gh CLI unusable (Termux apt broken: `CANNOT LINK EXECUTABLE "apt"`). Pushed via GitHub OAuth
+  device-flow + curl (client_id 178c6fc778ccc68e1d6a); token only in `~/.git-credentials` (600). `main` = 0c8f39b
+  (73 files, no DB/secrets). Vercel deployment completed — live project URLs:
+  `https://global-store-muhammad-62ae.vercel.app` and `https://global-store-git-main-muhammad-62ae.vercel.app`
+  (both 302 to vercel.com/sso-api → Deployment Protection ON; must be disabled for public access).
+  `global-store.vercel.app` is a DIFFERENT Next.js app, never cite it. Live catalogue is EMPTY until Turso env
+  (`TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`) + migration are in place (store.db is gitignored, not deployed).

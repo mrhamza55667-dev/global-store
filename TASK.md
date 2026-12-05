@@ -136,3 +136,25 @@ vs remaining.
   simulator artifacts: read-only legacy DB rows/columns + `.st-test_*` badge
   colors for those historical rows. Next optional: set real Stripe/PayPal keys
   in `.env` to enable live checkout.
+
+## TASK: Permanent Vercel deploy (2026-12-05)
+GOAL: Publish existing Global Store to permanent public HTTPS (Vercel, already connected). Preserve all data (29472 products/images/users/orders/admin). No redesign. No tunnel/localhost.
+
+- [x] Inspect project: Flask + Vercel-ready (vercel.json, .python-version, .vercelignore). Turso wired in code; NOT configured locally.
+- [x] Verified DB (read-only): 29472 products (29460 active), 171429 images, 220364 variants, 92 categories, 2 users, 18 orders, 18 payments; integrity ok, FK ok.
+- [x] Full backup verified (SHA256 match): backups/store.db.pre-turso-migration.20261205-152156.bak (original untouched).
+- [ ] User to: push code to GitHub (secure token/local), create Turso DB, set TURSO_DATABASE_URL+TURSO_AUTH_TOKEN as env vars, run migrate --apply --verify, import repo in Vercel (already connected), set env vars, deploy.
+- [ ] After deploy: verify /healthz, home/shop/product/cart/checkout/admin on mobile+desktop; confirm permanent HTTPS URL.
+
+Blockers (user action, no secrets in chat): GitHub push auth (no credential on this device; `git push -u origin main` fails: auth required). Turso DB URL+token; Vercel env vars + import click. No data deleted/overwritten. Repo confirmed still empty on GitHub (API 409).
+
+### 2026-12-05 (push + deploy confirmed)
+- GitHub push SUCCESS via browser device-flow (gh unavailable — broken Termux apt). Remote main = 0c8f39b (73 files).
+- Vercel deployment COMPLETED (GitHub commit status: "Vercel — Deployment has completed", state success).
+  Deployment page: https://vercel.com/muhammad-62ae/global-store/GUqDXLBGSZ7pb92HaQ3KPihKTS53
+- Project domains: global-store-muhammad-62ae.vercel.app and global-store-git-main-muhammad-62ae.vercel.app
+  BOTH return 302 -> vercel.com/sso-api => Deployment Protection (Vercel Authentication) is ON.
+- global-store.vercel.app is a DIFFERENT app ("Create Next App") — not ours.
+- NOT yet live-public and catalogue will be EMPTY until: (a) disable Deployment Protection,
+  (b) set TURSO_DATABASE_URL/TURSO_AUTH_TOKEN + migrate DB, (c) set SECRET_KEY/ADMIN_*/BASE_URL, (d) redeploy.
+- Next: user disables protection (1 click) + creates Turso DB; then migrate --apply/--verify; redeploy; verify pages.
