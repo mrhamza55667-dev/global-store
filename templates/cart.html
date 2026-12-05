@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Cart · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container cart-page">
+  <h1 class="page-title">Your cart</h1>
+  {% if items %}
+  <div class="cart-layout">
+    <div class="cart-list">
+      {% for it in items %}
+      <div class="cart-item">
+        <a class="ci-img" href="{{ url_for('catalog.product_detail', slug=it.slug) }}">
+          {% set ci_img = it.image or '/static/img/placeholder.svg' %}
+          <img src="{{ img_url(ci_img, 160) }}"
+               srcset="{{ img_srcset(ci_img, (120, 160, 240)) }}"
+               sizes="84px" alt="{{ it.name }}" width="84" height="84"
+               loading="lazy" decoding="async"
+               onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
+        </a>
+        <div class="ci-main">
+          <span class="ci-brand">{{ it.brand }}</span>
+          <a class="ci-name" href="{{ url_for('catalog.product_detail', slug=it.slug) }}">{{ it.name }}</a>
+          {% if it.variant_value %}<span class="ci-variant">{{ it.variant_name }}: {{ it.variant_value }}</span>{% endif %}
+          <div class="ci-price">
+            {% if sale.enabled %}<s class="price-was">{{ it.display_original_unit }}</s>{% endif %}
+            {{ it.display_unit }} each
+            {% if sale.enabled %}<span class="ci-save">save {{ it.display_saving }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="ci-qty">
+          <form method="post" action="{{ url_for('cart.update') }}" class="ci-qty-form">
+            {{ ui.csrf() }}
+            <input type="hidden" name="item_id" value="{{ it.item_id }}">
+            <div class="qty" data-qty>
+              <button type="button" class="qty-btn" data-step="-1">−</button>
+              <input type="number" name="qty" value="{{ it.qty }}" min="1" max="{{ it.stock }}" onchange="this.form.submit()">
+              <button type="button" class="qty-btn" data-step="1">+</button>
+            </div>
+          </form>
+        </div>
+        <div class="ci-total">{{ it.display_total }}</div>
+        <form method="post" action="{{ url_for('cart.remove') }}">
+          {{ ui.csrf() }}
+          <input type="hidden" name="item_id" value="{{ it.item_id }}">
+          <button class="icon-btn ci-remove" aria-label="Remove">{{ ui.icon('trash',18) }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+
+    <aside class="cart-summary">
+      <h3>Order summary</h3>
+      <div class="sum-row">
+        <span>Subtotal</span>
+        <b>{{ money(original_subtotal_cents if sale.enabled else subtotal_cents) }}</b>
+      </div>
+      {% if sale.enabled and savings_cents %}
+      <div class="sum-row sum-sale"><span>{{ sale.label }} · {{ sale.pct }}% OFF</span><b>−{{ money(savings_cents) }}</b></div>
+      {% endif %}
+      <div class="sum-row"><span>Shipping</span><span>Calculated at checkout</span></div>
+      <div class="sum-row"><span>Tax</span><span>Calculated at checkout</span></div>
+      <div class="sum-total"><span>Estimated total</span><b>{{ money(subtotal_cents) }}</b></div>
+      {% if sale.enabled and savings_cents %}
+      <p class="sum-note sum-save-note">{{ ui.icon('tag',16) }} You save <b>{{ money(savings_cents) }}</b> with this sale.</p>
+      {% endif %}
+      <a class="btn btn-primary btn-lg w-full" href="{{ url_for('checkout.checkout') }}">Proceed to checkout</a>
+      <a class="btn btn-ghost w-full mt-2" href="{{ url_for('catalog.shop') }}">Continue shopping</a>
+      <p class="sum-note">{{ ui.icon('shield',16) }} Encrypted &amp; secure checkout</p>
+    </aside>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      {{ ui.icon('cart', 44) }}
+      <h3>Your cart is empty</h3>
+      <p>Discover real products from around the world.</p>
+      <a class="btn btn-primary" href="{{ url_for('catalog.shop') }}">Start shopping</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

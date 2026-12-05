@@ -1,0 +1,19 @@
+# Never upload secrets, local tooling or migration backups.
+.env
+.env.*
+instance/.secret
+instance/*.bak
+instance/*.bak-shm
+instance/*.bak-wal
+instance/bulk_import_state.json
+backups/
+tests/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.bak
+*.tgz
+PRD.md
+PROJECT_PLAN.md
+TASK.md
+README.md

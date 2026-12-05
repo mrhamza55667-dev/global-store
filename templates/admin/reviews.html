@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Reviews{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Product</th><th>Reviewer</th><th>Rating</th><th>Review</th><th></th></tr></thead>
+    <tbody>
+    {% for r in reviews %}
+      <tr>
+        <td><a href="{{ url_for('catalog.product_detail', slug=r.slug) }}">{{ r.product[:36] }}</a></td>
+        <td>{{ r.email }}</td>
+        <td>{{ r.rating }}★</td>
+        <td>{{ (r.title ~ ' — ' if r.title else '') }}{{ r.body[:80] }}</td>
+        <td><form method="post" action="{{ url_for('admin.review_delete', rid=r.id) }}" onsubmit="return confirm('Delete review?')">{{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">Delete</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not reviews %}<p class="muted pad">No reviews yet.</p>{% endif %}
+</section>
+{% endblock %}

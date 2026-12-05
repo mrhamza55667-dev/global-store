@@ -1,0 +1,230 @@
+{% import "_macros.html" as ui %}
+<!doctype html>
+<html lang="{{ current_locale }}" dir="{{ lang_dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.site_name }} — {{ settings.tagline }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ settings.tagline }} Shop electronics, fashion, beauty, home, groceries and more with secure worldwide checkout.{% endblock %}">
+  <meta name="theme-color" content="#0B0F14">
+  <meta property="og:title" content="{% block ogtitle %}{{ settings.site_name }}{% endblock %}">
+  <meta property="og:description" content="{{ settings.tagline }}">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230B0F14'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='%23FFB020' font-family='Arial' font-weight='bold'>G</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+  <link rel="dns-prefetch" href="https://cdn.shopify.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+  <div class="announce">
+    <div class="announce-track">
+      <span>✦ Free worldwide shipping over {{ usd_money(settings.free_shipping_over|int) }}</span>
+      <span>✦ Real supplier catalogue — genuine brands &amp; photos</span>
+      <span>✦ Secure checkout with Stripe &amp; PayPal</span>
+      <span>✦ 30-day returns</span>
+      <span>✦ Ships to 190+ countries</span>
+      <span>✦ Free worldwide shipping over {{ usd_money(settings.free_shipping_over|int) }}</span>
+      <span>✦ Real supplier catalogue — genuine brands &amp; photos</span>
+      <span>✦ Secure checkout with Stripe &amp; PayPal</span>
+      <span>✦ 30-day returns</span>
+      <span>✦ Ships to 190+ countries</span>
+    </div>
+  </div>
+  {% if sale.enabled %}
+  <a class="sale-strip" href="{{ url_for('catalog.shop') }}">
+    <b>{{ sale.label }}</b> · {{ sale.pct }}% OFF EVERYTHING
+    <span>Shop the sale →</span>
+  </a>
+  {% endif %}
+
+  <header class="nav" id="nav">
+    <div class="nav-inner container">
+      <button class="icon-btn only-mobile" id="menuBtn" aria-label="Open menu">{{ ui.icon('menu') }}</button>
+      <a class="brand" href="{{ url_for('catalog.home') }}">
+        <span class="brand-mark">G</span>
+        <span class="brand-word">GLOBAL<em>STORE</em></span>
+      </a>
+
+      <form class="nav-search" action="{{ url_for('catalog.search') }}" role="search">
+        <span class="nav-search-ic">{{ ui.icon('search', 18) }}</span>
+        <input type="search" name="q" placeholder="{{ t('search') }}" value="{{ request.args.get('q','') }}" aria-label="Search products">
+        <button type="submit" class="nav-search-btn">Search</button>
+      </form>
+
+      <nav class="nav-links" aria-label="Main">
+        <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
+        <div class="nav-drop">
+          <button class="nav-drop-btn">{{ t('categories') }} {{ ui.icon('chev',16) }}</button>
+          <div class="megamenu">
+            {% for c in nav_categories %}
+              <div class="megamenu-group">
+                <a class="mega-parent" href="{{ url_for('catalog.shop', slug=c.slug) }}">{{ c.name }}</a>
+                {% for s in c.subcategories[:8] %}
+                  <a class="mega-child" href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }}</a>
+                {% endfor %}
+                {% if c.subcategories|length > 8 %}
+                  <a class="mega-child mega-more" href="{{ url_for('catalog.shop', slug=c.slug) }}">View all {{ c.subcategories|length }} →</a>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <form class="lang-form" method="post" action="{{ url_for('catalog.set_language') }}">
+          {{ ui.csrf() }}
+          <select name="locale" onchange="this.form.submit()" aria-label="Language">
+            {% for code, data in locales.items() %}
+              <option value="{{ code }}" {{ 'selected' if code == current_locale }}>{{ data.name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+        <form class="cur-form" method="post" action="{{ url_for('catalog.set_currency') }}">
+          {{ ui.csrf() }}
+          <select name="currency" onchange="this.form.submit()" aria-label="Currency">
+            {% for c in currencies %}
+              <option value="{{ c.code }}" {{ 'selected' if c.code == display_currency }}>{{ c.code }} {{ c.symbol }}</option>
+            {% endfor %}
+          </select>
+        </form>
+        <a class="icon-btn nav-wish" href="{{ url_for('cart.wishlist') }}" aria-label="{{ t('wishlist') }}">{{ ui.icon('heart') }}</a>
+        <a class="icon-btn cart-btn" href="{{ url_for('cart.view') }}" aria-label="{{ t('cart') }}">
+          {{ ui.icon('cart') }}
+          {% if cart_count %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+        </a>
+        {% if current_user %}
+          <div class="nav-drop account-drop">
+            <button class="icon-btn" aria-label="Account">{{ ui.icon('user') }}</button>
+            <div class="dropdown">
+              <div class="dropdown-head">{{ current_user.full_name }}</div>
+              <a href="{{ url_for('auth.account') }}">{{ t('account') }}</a>
+              <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+              {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('admin.dashboard') }}">{{ t('admin') }}</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('auth.logout') }}">{{ ui.csrf() }}
+                <button class="dropdown-btn" type="submit">{{ t('signout') }}</button></form>
+            </div>
+          </div>
+        {% else %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+          <a class="btn btn-primary btn-sm hide-sm" href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <div class="mobile-menu-head">
+      <span>{{ t('categories') }}</span>
+      <button class="icon-btn" id="menuClose" aria-label="Close">{{ ui.icon('x') }}</button>
+    </div>
+    <a href="{{ url_for('catalog.home') }}">{{ t('home') }}</a>
+    <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
+    {% for c in nav_categories %}
+      <details class="mobile-cat">
+        <summary>
+          <a href="{{ url_for('catalog.shop', slug=c.slug) }}">{{ c.name }}</a>
+          <span>{{ c.subcategories|length }}</span>
+        </summary>
+        <div class="mobile-cat-links">
+          <a href="{{ url_for('catalog.shop', slug=c.slug) }}">All {{ c.name }}</a>
+          {% for s in c.subcategories %}
+            <a href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }}</a>
+          {% endfor %}
+        </div>
+      </details>
+    {% endfor %}
+    <a href="{{ url_for('cart.wishlist') }}">{{ t('wishlist') }}</a>
+    <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+    {% if current_user %}
+      <a href="{{ url_for('auth.account') }}">{{ t('account') }}</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+      <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
+    {% endif %}
+    <div class="mobile-locale">
+      <form method="post" action="{{ url_for('catalog.set_language') }}">
+        {{ ui.csrf() }}
+        <select name="locale" aria-label="Language" onchange="this.form.submit()">
+          {% for code, data in locales.items() %}
+            <option value="{{ code }}" {{ 'selected' if code == current_locale }}>{{ data.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <form method="post" action="{{ url_for('catalog.set_currency') }}">
+        {{ ui.csrf() }}
+        <select name="currency" aria-label="Currency" onchange="this.form.submit()">
+          {% for c in currencies %}
+            <option value="{{ c.code }}" {{ 'selected' if c.code == display_currency }}>{{ c.code }} {{ c.symbol }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap">{{ ui.icon('check',18) }}</div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack container">
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-light" href="{{ url_for('catalog.home') }}">
+          <span class="brand-mark">G</span><span class="brand-word">GLOBAL<em>STORE</em></span>
+        </a>
+        <p>{{ settings.tagline }}</p>
+        <div class="pay-badges" aria-label="Accepted payments">
+          <span class="pay-badge">VISA</span><span class="pay-badge">MC</span>
+          <span class="pay-badge">Stripe</span><span class="pay-badge">PayPal</span>
+        </div>
+      </div>
+      <div>
+        <h4>Shop</h4>
+        <a href="{{ url_for('catalog.shop') }}">All products</a>
+        <a href="{{ url_for('catalog.shop', slug='electronics-hub') }}">Electronics</a>
+        <a href="{{ url_for('catalog.shop', slug='boys-men') }}">Boys / Men</a>
+        <a href="{{ url_for('catalog.shop', slug='beauty-health') }}">Beauty &amp; Health</a>
+      </div>
+      <div>
+        <h4>Help</h4>
+        <a href="{{ url_for('catalog.static_page', name='shipping') }}">Shipping</a>
+        <a href="{{ url_for('catalog.static_page', name='returns') }}">Returns</a>
+        <a href="{{ url_for('catalog.static_page', name='privacy') }}">Privacy</a>
+        <a href="{{ url_for('catalog.static_page', name='terms') }}">Terms</a>
+      </div>
+      <div>
+        <h4>Account</h4>
+        <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+        <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
+        <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+        <a href="{{ url_for('cart.wishlist') }}">{{ t('wishlist') }}</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© {{ now_year }} {{ settings.site_name }}. All rights reserved.</span>
+      <span class="footer-note">Real supplier data · Secure payments · {{ settings.support_email }}</span>
+    </div>
+    <div class="footer-word" aria-hidden="true">GLOBAL STORE</div>
+  </footer>
+
+  <script>window.GS = { csrf: "{{ csrf_token() }}" };</script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

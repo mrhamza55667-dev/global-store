@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Shipping zones{% endblock %}
+{% block content %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Zones</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Zone</th><th>Countries</th><th>Base</th><th>Per item</th><th>ETA</th><th></th></tr></thead>
+      <tbody>
+      {% for z in zones %}
+        <tr><td><b>{{ z.name }}</b></td><td><small>{{ z.countries or 'Rest of world' }}</small></td>
+        <td>{{ money(z.base_cents) }}</td><td>{{ money(z.per_item_cents) }}</td>
+        <td>{{ z.min_days }}–{{ z.max_days }}d</td>
+        <td><form method="post" action="{{ url_for('admin.shipping_delete', zid=z.id) }}">{{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">Delete</button></form></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Add zone</h2></div>
+    <form method="post" class="form-grid">
+      {{ ui.csrf() }}
+      <label class="full">Name<input type="text" name="name" required></label>
+      <label class="full">Country codes (comma, blank = rest of world)<input type="text" name="countries" placeholder="US,CA,MX"></label>
+      <label>Base cost<input type="number" step="0.01" name="base" value="5"></label>
+      <label>Per extra item<input type="number" step="0.01" name="per_item" value="1"></label>
+      <label>Min days<input type="number" name="min_days" value="3"></label>
+      <label>Max days<input type="number" name="max_days" value="8"></label>
+      <button class="btn btn-primary btn-sm" type="submit">Add zone</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Import catalogue{% endblock %}
+{% block content %}
+<div class="notice">
+  <b>Real data only.</b> This importer pulls genuine product titles, descriptions, prices, images, variants and availability from real public storefronts (Shopify <code>/products.json</code>). No invented products, prices or photos.
+</div>
+
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Shopify storefronts (real)</h2></div>
+    <p class="muted">Pulls from {{ stores|length }} verified storefronts across fashion, beauty, tech, home, food and more.</p>
+    <form method="post">
+      {{ ui.csrf() }}
+      <input type="hidden" name="mode" value="shopify">
+      <label>Products per store <input type="number" name="per_store" value="40" min="5" max="250"></label>
+      <button class="btn btn-primary mt-2" type="submit">{{ ui.icon('download',16) }} Import real catalogue</button>
+    </form>
+    <div class="panel-head" style="margin-top:18px"><h2>Current sources</h2></div>
+    {% for src, n in counts.items() %}<div class="mini-row"><span><code>{{ src }}</code></span><b>{{ n }}</b></div>{% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Supplier feed (CSV)</h2></div>
+    <p class="muted">Upload an export from Amazon SP-API, AliExpress, CJ Dropshipping or a Shopify export. Headers: <code>title, brand, price, currency, category, description, image1..image9, sku, stock</code>.</p>
+    <form method="post" enctype="multipart/form-data">
+      {{ ui.csrf() }}
+      <input type="hidden" name="mode" value="csv">
+      <label class="full">CSV file<input type="file" name="csv_file" accept=".csv,text/csv"></label>
+      <label class="full mt-2">…or paste CSV text<textarea name="csv_text" rows="5" placeholder="title,brand,price,currency,category,image1,stock"></textarea></label>
+      <button class="btn btn-dark mt-2" type="submit">Import supplier feed</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

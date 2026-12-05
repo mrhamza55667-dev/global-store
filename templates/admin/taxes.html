@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Tax rates{% endblock %}
+{% block content %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Rates by country</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Country</th><th>Name</th><th>Rate</th><th></th></tr></thead>
+      <tbody>
+      {% for t in taxes %}
+        <tr><td><b>{{ t.country }}</b></td><td>{{ t.name }}</td><td>{{ t.rate_pct }}%</td>
+        <td><form method="post" action="{{ url_for('admin.tax_delete', tid=t.id) }}">{{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">Delete</button></form></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Add tax rate</h2></div>
+    <form method="post" class="form-grid">
+      {{ ui.csrf() }}
+      <label>Country code<input type="text" name="country" maxlength="2" required placeholder="GB"></label>
+      <label>Name<input type="text" name="name" value="VAT"></label>
+      <label>Rate %<input type="number" step="0.01" name="rate" required></label>
+      <button class="btn btn-primary btn-sm" type="submit">Add rate</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

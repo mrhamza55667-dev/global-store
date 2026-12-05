@@ -1,0 +1,90 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}{{ 'Edit product' if product else 'New product' }}{% endblock %}
+{% block content %}
+{% set editing = product is not none %}
+<form method="post" class="panel form-panel" action="{{ url_for('admin.product_edit', pid=product.id) if editing else url_for('admin.product_new') }}">
+  {{ ui.csrf() }}
+  <div class="form-grid">
+    <label class="full">Product name<input type="text" name="name" required value="{{ product.name if editing else '' }}"></label>
+    <label class="full">Slug (optional)<input type="text" name="slug" value="{{ product.slug if editing else '' }}"></label>
+    <label>Brand<input type="text" name="brand" value="{{ product.brand if editing else '' }}"></label>
+    <label>Model<input type="text" name="model" value="{{ product.model if editing else '' }}"></label>
+    <label>Category
+      <select name="category_id">
+        <option value="">Uncategorised</option>
+        {% for c in categories %}
+          <optgroup label="{{ c.name }} ({{ c.subcategories|length }})">
+            {% for s in c.subcategories %}
+              <option value="{{ s.id }}" {{ 'selected' if editing and product.category_id==s.id }}>{{ s.name }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    {% set edit_cur = product.currency if editing else 'USD' %}
+    {% set edit_dec = currency_decimals(edit_cur) %}
+    <label>Price ({{ edit_cur }})
+      <input type="number" step="{{ '1' if edit_dec == 0 else '0.01' }}" min="0" name="price" required
+             value="{{ (product.base_price_cents / (10 ** edit_dec))|round(edit_dec) if editing else '' }}">
+    </label>
+    <label>Currency<input type="text" name="currency" value="{{ product.currency if editing else 'USD' }}" maxlength="3"></label>
+    <label>Stock<input type="number" name="stock" min="0" value="{{ product.stock if editing else 0 }}"></label>
+    <label>SKU<input type="text" name="sku" value="{{ product.sku if editing else '' }}"></label>
+    <label>Delivery min (days)<input type="number" name="delivery_min_days" value="{{ product.delivery_min_days if editing else 3 }}"></label>
+    <label>Delivery max (days)<input type="number" name="delivery_max_days" value="{{ product.delivery_max_days if editing else 7 }}"></label>
+    <label class="full">Description<textarea name="description" rows="5">{{ product.description if editing else '' }}</textarea></label>
+    <label class="full">Specs (JSON or “key: value” lines)
+      <textarea name="specs" rows="5">{{ specs_pretty if editing else '' }}</textarea></label>
+    <label class="full">Shipping note<input type="text" name="shipping_note" value="{{ product.shipping_note if editing else '' }}"></label>
+    <label class="check"><input type="checkbox" name="featured" {{ 'checked' if editing and product.featured }}> Featured on homepage</label>
+    <label class="check"><input type="checkbox" name="is_active" {{ 'checked' if not editing or product.is_active }}> Active (visible in store)</label>
+  </div>
+
+  {% if not editing %}
+  <label class="full mt-2">Image URLs (one per line — real product photos)
+    <textarea name="image_urls" rows="3" placeholder="https://…"></textarea></label>
+  {% endif %}
+  <button class="btn btn-primary mt-2" type="submit">{{ 'Save changes' if editing else 'Create product' }}</button>
+</form>
+
+{% if editing %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Gallery</h2></div>
+    <div class="gallery-admin">
+      {% for img in images %}
+        <div class="ga-item">
+          <img src="{{ img_url(img.url, 240) }}" alt="" width="120" height="120"
+               loading="lazy" decoding="async"
+               onerror="this.onerror=null;this.src='/static/img/placeholder.svg'">
+          <form method="post" action="{{ url_for('admin.delete_image', iid=img.id) }}">{{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">Remove</button></form>
+        </div>
+      {% else %}<p class="muted">No images yet.</p>{% endfor %}
+    </div>
+    <form method="post" action="{{ url_for('admin.add_image', pid=product.id) }}" class="inline-form mt-2">
+      {{ ui.csrf() }}
+      <input type="url" name="url" placeholder="https://… real image URL" required>
+      <button class="btn btn-dark btn-sm" type="submit">Add image</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Variants</h2></div>
+    {% for v in variants %}
+      <div class="mini-row"><span>{{ v.name }}: {{ v.value }}{% if v.price_cents %} · {{ money(v.price_cents, product.currency) }}{% endif %} · stock {{ v.stock }}</span>
+        <form method="post" action="{{ url_for('admin.delete_variant', vid=v.id) }}">{{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">×</button></form>
+      </div>
+    {% else %}<p class="muted">No variants.</p>{% endfor %}
+    <form method="post" action="{{ url_for('admin.add_variant', pid=product.id) }}" class="form-grid mt-2">
+      {{ ui.csrf() }}
+      <label>Option name<input type="text" name="name" placeholder="Size / Color" value="Option"></label>
+      <label>Value<input type="text" name="value" placeholder="M / Black" required></label>
+      <label>Price override<input type="number" step="{{ '1' if currency_decimals(edit_cur) == 0 else '0.01' }}" name="price" placeholder="optional"></label>
+      <label>Stock<input type="number" name="stock" value="10"></label>
+      <button class="btn btn-dark btn-sm" type="submit">Add variant</button>
+    </form>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

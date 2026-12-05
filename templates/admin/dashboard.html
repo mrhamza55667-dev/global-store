@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Dashboard{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card"><span>{{ ui.icon('chart') }}</span><div><small>Revenue (paid)</small><b>{{ money(stats.revenue) }}</b></div></div>
+  <div class="stat-card"><span>{{ ui.icon('cart') }}</span><div><small>Orders</small><b>{{ stats.orders }}</b><em>{{ stats.paid_orders }} paid</em></div></div>
+  <div class="stat-card"><span>{{ ui.icon('box') }}</span><div><small>Products</small><b>{{ stats.products }}</b><em>{{ stats.active_products }} active</em></div></div>
+  <div class="stat-card"><span>{{ ui.icon('users') }}</span><div><small>Customers</small><b>{{ stats.customers }}</b></div></div>
+  <div class="stat-card warn"><span>{{ ui.icon('tag') }}</span><div><small>Low stock</small><b>{{ stats.low_stock }}</b></div></div>
+  <div class="stat-card"><span>{{ ui.icon('star') }}</span><div><small>Reviews</small><b>{{ stats.reviews }}</b></div></div>
+</div>
+
+<section class="panel mt-2">
+  <div class="panel-head"><h2>Category targets</h2><a href="{{ url_for('admin.categories') }}">Manage hierarchy</a></div>
+  <div class="target-wrap">
+    {% for c in category_targets %}
+      <div class="target-row">
+        <b title="{{ c.name }}">{{ c.name }}</b>
+        <div class="target-bar"><i style="width:{{ c.pct }}%"></i></div>
+        <span class="target-num"><strong>{{ c.actual }}</strong> / {{ c.target }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Recent orders</h2><a href="{{ url_for('admin.orders') }}">All</a></div>
+    {% if recent_orders %}
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Status</th><th>Total</th><th></th></tr></thead>
+      <tbody>
+      {% for o in recent_orders %}
+        <tr><td><b>{{ o.order_no }}</b><br><small>{{ o.email }}</small></td>
+        <td><span class="order-status st-{{ o.status }}">{{ o.status|replace('_',' ')|title }}</span></td>
+        <td>{{ money(o.total_cents, o.currency) }}</td>
+        <td><a class="btn btn-ghost btn-xs" href="{{ url_for('admin.order_detail', oid=o.id) }}">Open</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">No orders yet.</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Low stock</h2><a href="{{ url_for('admin.products') }}">Manage</a></div>
+    {% if low %}
+      {% for p in low %}<div class="mini-row"><span>{{ p.name[:42] }}</span><b class="{{ 'text-danger' if p.stock==0 }}">{{ p.stock }}</b></div>{% endfor %}
+    {% else %}<p class="muted">All products healthy.</p>{% endif %}
+    <div class="panel-head" style="margin-top:18px"><h2>Top rated</h2></div>
+    {% for p in top %}<div class="mini-row"><span>{{ p.name[:40] }}</span><b>{{ '%.1f'|format(p.rating_avg) }}★</b></div>{% endfor %}
+  </section>
+</div>
+{% endblock %}

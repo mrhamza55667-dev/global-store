@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Your orders · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container cart-page">
+  <h1 class="page-title">Your orders</h1>
+  {% if orders %}
+    <div class="order-list">
+      {% for o in orders %}
+      <a class="order-row" href="{{ url_for('checkout.order_detail', order_no=o.order_no) }}">
+        <div class="order-no"><b>{{ o.order_no }}</b><span>{{ o.created_at[:10] }}</span></div>
+        <div class="order-status st-{{ o.status }}">{{ 'Paid' if o.status == 'test_paid' else o.status|replace('_',' ')|title }}</div>
+        <div class="order-total">{{ money(o.total_cents, o.currency) }}</div>
+        <span class="link-arrow">View {{ ui.icon('chev',16) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      {{ ui.icon('box', 44) }}
+      <h3>No orders yet</h3>
+      <p>When you place an order it will appear here with live tracking.</p>
+      <a class="btn btn-primary" href="{{ url_for('catalog.shop') }}">Start shopping</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

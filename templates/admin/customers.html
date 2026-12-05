@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Customers{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Customer</th><th>Role</th><th>Orders</th><th>Spent</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for c in customers %}
+      <tr>
+        <td><b>{{ c.full_name }}</b><br><small>{{ c.email }} · joined {{ c.created_at[:10] }}</small></td>
+        <td>
+          <form method="post" class="inline-form">{{ ui.csrf() }}
+            <input type="hidden" name="user_id" value="{{ c.id }}"><input type="hidden" name="action" value="role">
+            <select name="role" onchange="this.form.submit()">
+              <option value="customer" {{ 'selected' if c.role=='customer' }}>Customer</option>
+              <option value="admin" {{ 'selected' if c.role=='admin' }}>Admin</option>
+            </select>
+          </form>
+        </td>
+        <td>{{ c.orders }}</td>
+        <td>{{ money(c.spent) }}</td>
+        <td><span class="dot {{ 'on' if c.is_active else 'off' }}"></span>{{ 'Active' if c.is_active else 'Disabled' }}</td>
+        <td><form method="post">{{ ui.csrf() }}<input type="hidden" name="user_id" value="{{ c.id }}"><input type="hidden" name="action" value="toggle">
+          <button class="btn btn-ghost btn-xs" type="submit">{{ 'Disable' if c.is_active else 'Enable' }}</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

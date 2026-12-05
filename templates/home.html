@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ settings.site_name }} — Shop the world{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+    <span class="hero-grid"></span>
+  </div>
+  <div class="container hero-inner">
+    <div class="hero-copy reveal">
+      <span class="eyebrow"><span class="dot-live"></span>Worldwide marketplace · {{ total_products }} real products</span>
+      <h1 class="hero-title">Buy <span class="rotator" id="rotator">everything</span><br>from <span class="grad">every corner</span> of the world.</h1>
+      <p class="hero-sub">Genuine brands, real photos, live supplier availability — electronics, fashion, beauty, home, groceries and more. Secure checkout in your currency, shipped to 190+ countries.</p>
+      <form class="hero-search" action="{{ url_for('catalog.search') }}" role="search">
+        <span>{{ ui.icon('search', 20) }}</span>
+        <input type="search" name="q" placeholder="Search products, brands and categories…" aria-label="Search">
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <div class="hero-tags">
+        <a href="{{ url_for('catalog.shop', slug='computers') }}">Mechanical keyboards</a>
+        <a href="{{ url_for('catalog.shop', slug='watches') }}">Watches</a>
+        <a href="{{ url_for('catalog.shop', slug='beauty') }}">Beauty</a>
+        <a href="{{ url_for('catalog.shop', slug='furniture') }}">Furniture</a>
+      </div>
+    </div>
+    <div class="hero-art reveal" aria-hidden="true">
+      <div class="hero-card hc-1">{{ ui.icon('truck', 22) }}<b>Free shipping</b><span>over {{ usd_money(settings.free_shipping_over|int) }}</span></div>
+      <div class="hero-card hc-2">{{ ui.icon('shield', 22) }}<b>Secure pay</b><span>Stripe · PayPal</span></div>
+      <div class="hero-card hc-3">{{ ui.icon('globe', 22) }}<b>190+ countries</b><span>local currencies</span></div>
+      <div class="hero-plate">
+        {% if featured %}
+        {% set hero_img = featured[0].image or '/static/img/placeholder.svg' %}
+        <img src="{{ img_url(hero_img, 480) }}"
+             srcset="{{ img_srcset(hero_img, (360, 480, 720)) }}"
+             sizes="360px" alt="{{ featured[0].name }}" width="360" height="360"
+             fetchpriority="high" decoding="async"
+             onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if sale.enabled %}
+<section class="sale-banner">
+  <div class="container sale-banner-inner">
+    <div class="sale-banner-copy">
+      <span class="sale-banner-kicker">Limited time · storewide</span>
+      <h2>{{ settings.site_name }} {{ sale.label }} — {{ sale.pct }}% OFF EVERYTHING!</h2>
+      <p>Every category, every product. Real supplier prices, now half off — the
+      discount applies automatically in your cart and at checkout.</p>
+      <div class="sale-banner-tags">
+        <span>Boys &amp; Men</span><span>Girls &amp; Women</span><span>Kids</span>
+        <span>Jewellery</span><span>Electronics</span><span>Home &amp; Kitchen</span>
+      </div>
+    </div>
+    <div class="sale-banner-side">
+      <div class="sale-banner-pct">{{ sale.pct }}<small>%</small></div>
+      <span class="sale-banner-off">OFF</span>
+      <a class="btn btn-primary" href="{{ url_for('catalog.shop') }}">Shop the sale {{ ui.icon('chev',16) }}</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<div class="trustbar">
+  <div class="container trust-row">
+    <div>{{ ui.icon('truck') }}<span><b>Worldwide delivery</b> · tracked to your door</span></div>
+    <div>{{ ui.icon('shield') }}<span><b>Buyer protection</b> · encrypted checkout</span></div>
+    <div>{{ ui.icon('star') }}<span><b>Verified reviews</b> · from real buyers</span></div>
+    <div>{{ ui.icon('globe') }}<span><b>Multi-currency</b> · pay in yours</span></div>
+  </div>
+</div>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">Browse</span>
+      <h2>Every category, one store</h2>
+    </div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop') }}">All categories {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="cat-rail">
+    {% for c in categories %}
+      <div class="cat-chip cat-parent">
+        <a href="{{ url_for('catalog.shop', slug=c.slug) }}">
+          <span class="cat-ic">{{ ui.icon(c.icon, 22) }}</span>
+          <span class="cat-name">{{ c.name }}</span>
+          <span class="cat-count">{{ counts.get(c.id, 0) }}</span>
+        </a>
+        <div class="cat-subs">
+          {% for s in c.subcategories %}
+            <a href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }} <b>{{ s.n or 0 }}</b></a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if featured %}
+<section class="section container">
+  <div class="section-head">
+    <div><span class="eyebrow">Handpicked</span><h2>Featured this week</h2></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', sort='rating') }}">Top rated {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="grid-products">
+    {% for p in featured %}{{ ui.product_card(p, priority=loop.index <= 4) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="marquee-band" aria-hidden="true">
+  <div class="marquee-track">
+    <span>FREE SHIPPING OVER {{ usd_money(settings.free_shipping_over|int)|upper }}</span><span>✦</span>
+    <span>REAL SUPPLIER CATALOGUE</span><span>✦</span>
+    <span>SECURE STRIPE &amp; PAYPAL</span><span>✦</span>
+    <span>30-DAY RETURNS</span><span>✦</span>
+    <span>SHIPS WORLDWIDE</span><span>✦</span>
+    <span>FREE SHIPPING OVER {{ usd_money(settings.free_shipping_over|int)|upper }}</span><span>✦</span>
+    <span>REAL SUPPLIER CATALOGUE</span><span>✦</span>
+    <span>SECURE STRIPE &amp; PAYPAL</span><span>✦</span>
+  </div>
+</section>
+
+{% if trending %}
+<section class="section container">
+  <div class="section-head">
+    <div><span class="eyebrow">Popular right now</span><h2>{{ t('trending') }}</h2></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', sort='popular') }}">See more {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="grid-products">
+    {% for p in trending %}{{ ui.product_card(p) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="container">
+  <div class="promo-duo">
+    <a class="promo promo-dark" href="{{ url_for('catalog.shop', slug='electronics-hub') }}">
+      <span class="eyebrow">Tech that performs</span>
+      <h3>Computers &amp; electronics</h3>
+      <p>Keyboards, audio, smart gear — from verified brands.</p>
+      <span class="btn btn-primary btn-sm">Shop tech</span>
+    </a>
+    <a class="promo promo-warm" href="{{ url_for('catalog.shop', slug='beauty-health') }}">
+      <span class="eyebrow">Glow up</span>
+      <h3>Beauty &amp; skincare</h3>
+      <p>Real formulas, real reviews, delivered worldwide.</p>
+      <span class="btn btn-dark btn-sm">Shop beauty</span>
+    </a>
+  </div>
+</section>
+
+{% if newest %}
+<section class="section container">
+  <div class="section-head">
+    <div><span class="eyebrow">Just landed</span><h2>{{ t('new') }}</h2></div>
+  </div>
+  <div class="grid-products">
+    {% for p in newest %}{{ ui.product_card(p) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not featured and not trending %}
+<section class="section container">
+  <div class="empty-state">
+    {{ ui.icon('box', 40) }}
+    <h3>The catalogue is empty</h3>
+    <p>An admin can import real supplier products from the dashboard, or run
+       <code>python seed.py</code> to pull genuine catalogues from the configured storefronts.</p>
+    <a class="btn btn-primary" href="{{ url_for('admin.import_catalog') }}">Open importer</a>
+  </div>
+</section>
+{% endif %}
+
+<section class="newsletter">
+  <div class="container newsletter-inner">
+    <div><h2>Join the world list</h2><p>Early access to drops, deals and new categories. No spam.</p></div>
+    <form class="newsletter-form" onsubmit="event.preventDefault();this.reset();window.gsToast('Subscribed — welcome!','success')">
+      <input type="email" placeholder="you@email.com" required aria-label="Email">
+      <button class="btn btn-primary" type="submit">Subscribe</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

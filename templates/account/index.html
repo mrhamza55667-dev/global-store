@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My account · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container cart-page">
+  <div class="account-head">
+    <span class="avatar avatar-lg">{{ current_user.full_name[0]|upper }}</span>
+    <div><h1 class="page-title">Hi, {{ current_user.full_name.split(' ')[0] }}</h1>
+    <p class="shop-sub">{{ current_user.email }} · Member since {{ current_user.created_at[:10] }}</p></div>
+  </div>
+
+  <div class="account-grid">
+    <section class="co-block">
+      <h3>Profile</h3>
+      <form method="post" action="{{ url_for('auth.update_profile') }}">
+        {{ ui.csrf() }}
+        <label class="full">Full name<input type="text" name="full_name" value="{{ current_user.full_name }}"></label>
+        <div class="form-grid">
+          <label>Currency
+            <select name="currency">
+              {% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if c.code == current_user.currency }}>{{ c.code }} · {{ c.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Language
+            <select name="locale">
+              {% for code, d in locales.items() %}<option value="{{ code }}" {{ 'selected' if code == current_user.locale }}>{{ d.name }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+        <button class="btn btn-primary btn-sm mt-2" type="submit">Save profile</button>
+      </form>
+      <hr>
+      <h3>Change password</h3>
+      <form method="post" action="{{ url_for('auth.change_password') }}">
+        {{ ui.csrf() }}
+        <div class="form-grid">
+          <label>Current<input type="password" name="current_password" required autocomplete="current-password"></label>
+          <label>New (8+ chars)<input type="password" name="new_password" required minlength="8" autocomplete="new-password"></label>
+        </div>
+        <button class="btn btn-dark btn-sm mt-2" type="submit">Update password</button>
+      </form>
+    </section>
+
+    <section class="co-block">
+      <h3>Recent orders</h3>
+      {% if orders %}
+        {% for o in orders[:6] %}
+          <a class="mini-order" href="{{ url_for('checkout.order_detail', order_no=o.order_no) }}">
+            <span><b>{{ o.order_no }}</b><br><small>{{ o.created_at[:10] }}</small></span>
+            <span class="order-status st-{{ o.status }}">{{ o.status|replace('_',' ')|title }}</span>
+            <b>{{ money(o.total_cents, o.currency) }}</b>
+          </a>
+        {% endfor %}
+        <a class="btn btn-ghost btn-sm mt-2" href="{{ url_for('checkout.orders') }}">All orders</a>
+      {% else %}<p class="muted">No orders yet.</p>{% endif %}
+    </section>
+
+    <section class="co-block">
+      <h3>Addresses</h3>
+      {% for a in addresses %}
+        <div class="addr-card"><b>{{ a.full_name }}</b><span>{{ a.line1 }}, {{ a.city }} {{ a.postal }}, {{ a.country }}</span></div>
+      {% else %}<p class="muted">No saved addresses yet.</p>{% endfor %}
+      <form method="post" action="{{ url_for('auth.add_address') }}" class="addr-form">
+        {{ ui.csrf() }}
+        <div class="form-grid">
+          <label>Full name<input type="text" name="full_name" required></label>
+          <label>Phone<input type="text" name="phone"></label>
+          <label class="full">Address<input type="text" name="line1" required></label>
+          <label>City<input type="text" name="city" required></label>
+          <label>State<input type="text" name="state"></label>
+          <label>Postal<input type="text" name="postal"></label>
+          <label>Country<input type="text" name="country" value="US" required></label>
+        </div>
+        <button class="btn btn-primary btn-sm mt-2" type="submit">Add address</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

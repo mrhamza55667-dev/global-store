@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Store settings{% endblock %}
+{% block content %}
+<section class="panel form-panel sale-admin-panel">
+  <div class="panel-head">
+    <h2>Storewide sale</h2>
+    <span class="chip-soft">{{ 'LIVE' if data.global_sale_enabled == '1' else 'OFF' }}</span>
+  </div>
+  <form method="post" class="form-grid">
+    {{ ui.csrf() }}
+    <input type="hidden" name="global_sale_enabled" value="0">
+    <label class="full check-line">
+      <input type="checkbox" name="global_sale_enabled" value="1"
+             {{ 'checked' if data.global_sale_enabled == '1' }}>
+      Enable the storewide sale (customers see the discount automatically)
+    </label>
+    <label>Discount %<input type="number" min="1" max="99" step="1"
+      name="global_sale_pct" value="{{ data.global_sale_pct }}"></label>
+    <label>Sale label<input type="text" name="global_sale_label"
+      value="{{ data.global_sale_label }}" maxlength="40"></label>
+    <p class="muted full">Original supplier prices are never changed. The
+    discount is derived on top at product cards, product pages, cart,
+    checkout, orders and receipts — no double discounting.</p>
+    <button class="btn btn-primary" type="submit">Save sale settings</button>
+  </form>
+</section>
+<section class="panel form-panel">
+  <div class="panel-head"><h2>General</h2></div>
+  <form method="post" class="form-grid">
+    {{ ui.csrf() }}
+    <label class="full">Site name<input type="text" name="site_name" value="{{ data.site_name }}"></label>
+    <label class="full">Tagline<input type="text" name="tagline" value="{{ data.tagline }}"></label>
+    <label class="full">Support email<input type="email" name="support_email" value="{{ data.support_email }}"></label>
+    <label>Free shipping over (cents)<input type="number" name="free_shipping_over" value="{{ data.free_shipping_over }}"></label>
+    <label>Default tax % (fallback)<input type="number" step="0.01" name="default_tax_pct" value="{{ data.default_tax_pct }}"></label>
+    <label class="full">Announcement bar (optional)<input type="text" name="announcement" value="{{ data.get('announcement','') }}"></label>
+
+    <button class="btn btn-primary" type="submit">Save settings</button>
+  </form>
+</section>
+<div class="panel">
+  <div class="panel-head"><h2>Gateways &amp; integrations</h2></div>
+  <div class="table-wrap">
+  <table class="table">
+    <tbody>
+      <tr><td>Stripe</td><td>{{ 'Configured ✓' if config_stripe else 'Not configured — add STRIPE_* to .env' }}</td></tr>
+      <tr><td>PayPal</td><td>{{ 'Configured ✓' if config_paypal else 'Not configured — add PAYPAL_* to .env' }}</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted pad">Card data is never stored here. Gateways handle the payment form on their own secure pages. Orders are marked paid only after Stripe/PayPal confirms the payment.</p>
+</div>
+{% endblock %}

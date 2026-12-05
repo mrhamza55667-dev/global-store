@@ -1,0 +1,64 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Order {{ order.order_no }}{% endblock %}
+{% block content %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Items</h2><span class="order-status st-{{ order.status }}">{{ 'Paid' if order.status == 'test_paid' else order.status|replace('_',' ')|title }}</span></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
+      <tbody>
+      {% for it in items %}
+        <tr><td>{{ it.name }}{% if it.variant_label %}<br><small>{{ it.variant_label }}</small>{% endif %}</td><td>{{ it.qty }}</td><td>{{ money(it.unit_price_cents, order.currency) }}{% if it.original_unit_price_cents and it.original_unit_price_cents > it.unit_price_cents %}<br><s class="price-was">{{ money(it.original_unit_price_cents, order.currency) }}</s>{% endif %}</td><td>{{ money(it.total_cents, order.currency) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="od-totals">
+      <div class="sum-row"><span>Subtotal</span><span>{{ money(order.subtotal_cents + order.sale_discount_cents, order.currency) }}</span></div>
+      {% if order.sale_discount_cents %}
+      <div class="sum-row sum-sale"><span>Sale · {{ order.sale_pct }}% OFF</span><span>−{{ money(order.sale_discount_cents, order.currency) }}</span></div>
+      {% endif %}
+      <div class="sum-row"><span>Shipping ({{ order.shipping_zone }})</span><span>{{ money(order.shipping_cents, order.currency) }}</span></div>
+      <div class="sum-row"><span>Tax</span><span>{{ money(order.tax_cents, order.currency) }}</span></div>
+      {% if order.discount_cents %}<div class="sum-row"><span>Discount ({{ order.coupon_code }})</span><span>−{{ money(order.discount_cents, order.currency) }}</span></div>{% endif %}
+      <div class="sum-total"><span>Total</span><b>{{ money(order.total_cents, order.currency) }}</b></div>
+    </div>
+  </section>
+
+  <div class="side-stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Customer</h2></div>
+      <p><b>{{ address.full_name }}</b><br>{{ order.email }}</p>
+      <p>{{ address.line1 }}{% if address.line2 %}<br>{{ address.line2 }}{% endif %}<br>{{ address.city }} {{ address.state }} {{ address.postal }}<br>{{ address.country }}</p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Update status</h2></div>
+      <form method="post" class="inline-form">
+        {{ ui.csrf() }}<input type="hidden" name="action" value="status">
+        <select name="status">
+          {% set admin_states = ['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'] %}
+          {% for s in admin_states %}
+            <option value="{{ s }}" {{ 'selected' if order.status==s }}>{{ s|replace('_',' ')|title }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-dark btn-sm" type="submit">Save</button>
+      </form>
+      <div class="panel-head" style="margin-top:16px"><h2>Tracking</h2></div>
+      <form method="post" class="form-grid">
+        {{ ui.csrf() }}<input type="hidden" name="action" value="tracking">
+        <label>Carrier<input type="text" name="carrier" value="{{ order.carrier }}"></label>
+        <label>Tracking number<input type="text" name="tracking_no" value="{{ order.tracking_no }}"></label>
+        <button class="btn btn-dark btn-sm" type="submit">Save tracking</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Payments</h2></div>
+        {% for pay in payments %}
+        <div class="mini-row"><span>{{ pay.provider|title }} · <code>{{ (pay.provider_ref or 'no reference')[:18] }}</code></span><b>{{ pay.status|replace('_',' ')|title }}</b></div>
+      {% else %}<p class="muted">No payment records.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ p.name }} · {{ settings.site_name }}{% endblock %}
+{% block description %}{{ p.description[:150] if p.description else p.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('catalog.home') }}">{{ t('home') }}</a><span>/</span>
+    <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
+    {% for crumb in crumbs %}<span>/</span>
+      <a href="{{ url_for('catalog.shop', slug=crumb.slug) }}">{{ crumb.name }}</a>
+    {% endfor %}
+    <span>/</span><span>{{ p.name }}</span>
+  </nav>
+</div>
+
+<div class="container pdp">
+  <div class="pdp-gallery">
+    <div class="pdp-main">
+      {% set main_img = images[0].url if images else '/static/img/placeholder.svg' %}
+      <img id="mainImg" src="{{ img_url(main_img, 900) }}"
+           srcset="{{ img_srcset(main_img, (480, 600, 900, 1200)) }}"
+           sizes="(max-width: 1080px) 100vw, 50vw"
+           alt="{{ p.name }}" width="900" height="900"
+           fetchpriority="high" decoding="async"
+           onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
+    </div>
+    {% if images|length > 1 %}
+    <div class="pdp-thumbs">
+      {% for img in images %}
+        <button class="thumb {{ 'active' if loop.first }}"
+                data-src="{{ img_url(img.url, 1200) }}"
+                data-srcset="{{ img_srcset(img.url, (480, 600, 900, 1200)) }}"
+                aria-label="View image {{ loop.index }}">
+          <img src="{{ img_url(img.url, 160) }}"
+               srcset="{{ img_srcset(img.url, (120, 160, 240)) }}"
+               sizes="78px" alt="{{ p.name }} image {{ loop.index }}"
+               loading="lazy" decoding="async" width="160" height="160"
+               onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
+        </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="pdp-info">
+    <span class="pdp-brand">{{ p.brand or 'GLOBAL STORE' }}{% if p.model %} · {{ p.model }}{% endif %}</span>
+    <h1 class="pdp-title">{{ p.name }}</h1>
+    <div class="pdp-rating">
+      {{ ui.stars(p.rating_avg, p.rating_count) }}
+      {% if p.rating_count %}<a href="#reviews">{{ p.rating_count }} {{ t('reviews')|lower }}</a>{% else %}<span>No reviews yet</span>{% endif %}
+    </div>
+
+    <div class="pdp-price-row">
+      <span class="pdp-price" id="pdpPrice">{{ display_price }}</span>
+      {% if sale_active %}
+        <s class="price-was price-was-lg" id="pdpOld">{{ display_original }}</s>
+        <span class="sale-badge">{{ sale_pct }}% OFF</span>
+      {% endif %}
+      {% if p.source == 'sample' %}
+        <span class="badge badge-sample badge-static">Sample listing</span>
+      {% elif p.stock > 0 %}
+        <span class="badge badge-in badge-static">{{ t('in_stock') }}</span>
+      {% else %}
+        <span class="badge badge-out badge-static">{{ t('out_of_stock') }}</span>
+      {% endif %}
+    </div>
+    {% if sale_active %}
+      <p class="pdp-save">{{ sale.label }} price — you save <b>{{ display_saving }}</b>
+      versus the original supplier price.</p>
+    {% endif %}
+
+    {% if p.source == 'sample' %}
+      <div class="pdp-notice">
+        {{ ui.icon('tag', 16) }}
+        <span><b>Sample listing.</b> Illustrative catalogue item — not a live
+        supplier SKU. The photo, sizes, colours and stock shown are examples.</span>
+      </div>
+    {% endif %}
+
+    {% if p.description %}
+      <div class="pdp-desc">{{ p.description }}</div>
+    {% endif %}
+
+    {% if option_groups %}
+      <div class="pdp-options">
+        {% for oname, vals in option_groups.items() %}
+        <div class="opt-group">
+          <span class="opt-label">{{ oname }}</span>
+          <div class="opt-chips">
+            {% for v in vals %}<span class="opt-chip">{{ v }}</span>{% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form class="pdp-buy" id="addForm" action="{{ url_for('cart.add') }}" method="post">
+      {{ ui.csrf() }}
+      <input type="hidden" name="product_id" value="{{ p.id }}">
+      {% set all_variants = [] %}
+      {% for name, vs in variant_groups.items() %}{% for v in vs %}{% set _ = all_variants.append(v) %}{% endfor %}{% endfor %}
+      {% if all_variants %}
+      <label class="field-label">Options</label>
+      <select name="variant_id" id="variantSel" class="variant-select">
+        {% for v in all_variants %}
+          {% set v_base = v.price_cents if v.price_cents is not none else p.base_price_cents %}
+          <option value="{{ v.id }}" data-price="{{ sale_price(v_base) }}"
+                  data-original-price="{{ v_base }}"
+                  data-stock="{{ v.stock }}" {{ 'disabled' if v.stock <= 0 }}>
+            {{ v.name }}: {{ v.value }}{% if v.stock <= 0 %} (sold out){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      <div class="qty-row">
+        <div class="qty" data-qty>
+          <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease">−</button>
+          <input type="number" name="qty" value="1" min="1" max="{{ p.stock or 1 }}" aria-label="Quantity">
+          <button type="button" class="qty-btn" data-step="1" aria-label="Increase">+</button>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit" {{ 'disabled' if p.stock <= 0 }}>{{ t('add_to_cart') }}</button>
+        <button class="btn btn-dark btn-lg buy-now" type="button" {{ 'disabled' if p.stock <= 0 }}>{{ t('buy_now') }}</button>
+      </div>
+      <button class="btn btn-ghost w-full wish-btn" type="button" data-wish="{{ p.id }}">
+        {{ ui.icon('heart',18) }} Add to wishlist
+      </button>
+    </form>
+
+    <div class="pdp-assurance">
+      <div>{{ ui.icon('truck') }}<span><b>Delivery</b><br>Est. {{ p.delivery_min_days }}–{{ p.delivery_max_days }} business days</span></div>
+      <div>{{ ui.icon('shield') }}<span><b>Secure payment</b><br>Stripe &amp; PayPal</span></div>
+      <div>{{ ui.icon('check') }}<span><b>Returns</b><br>30-day easy returns</span></div>
+    </div>
+
+    {% if p.shipping_note %}<p class="pdp-note">{{ p.shipping_note }}</p>{% endif %}
+    <p class="pdp-source">Source: <span>{{ p.source }}</span>{% if p.source_id %} · ID {{ p.source_id }}{% endif %}</p>
+  </div>
+</div>
+
+{% if specs %}
+<section class="container section-sm">
+  <div class="section-head"><div><span class="eyebrow">Details</span><h2>Specifications</h2></div></div>
+  <div class="specs-grid">
+    {% for k, v in specs.items() %}
+      {% if v %}<div class="spec-row"><span class="spec-key">{{ k }}</span><span class="spec-val">{{ v }}</span></div>{% endif %}
+    {% endfor %}
+    <div class="spec-row"><span class="spec-key">Brand</span><span class="spec-val">{{ p.brand or '—' }}</span></div>
+    <div class="spec-row"><span class="spec-key">SKU</span><span class="spec-val">{{ p.sku or '—' }}</span></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="container section-sm" id="reviews">
+  <div class="section-head"><div><span class="eyebrow">Real buyers</span><h2>{{ t('reviews') }}</h2></div></div>
+  <div class="reviews-layout">
+    <div class="reviews-summary">
+      <div class="rs-score">{{ '%.1f'|format(p.rating_avg or 0) }}</div>
+      {{ ui.stars(p.rating_avg) }}
+      <div class="rs-count">{{ p.rating_count or 0 }} {{ 'review' if p.rating_count == 1 else 'reviews' }}</div>
+    </div>
+    <div class="reviews-list">
+      {% if can_review and not my_review %}
+      <form class="review-form" method="post" action="{{ url_for('catalog.add_review', slug=p.slug) }}">
+        {{ ui.csrf() }}
+        <h4>Write a review</h4>
+        <div class="star-input" role="radiogroup" aria-label="Rating">
+          {% for i in [5,4,3,2,1] %}
+            <label><input type="radio" name="rating" value="{{ i }}" {{ 'checked' if i == 5 }} required><span>★</span></label>
+          {% endfor %}
+        </div>
+        <input type="text" name="title" placeholder="Review title" maxlength="120">
+        <textarea name="body" rows="3" placeholder="What did you like or dislike?" maxlength="4000"></textarea>
+        <button class="btn btn-primary btn-sm" type="submit">Publish review</button>
+      </form>
+      {% endif %}
+      {% if reviews %}
+        {% for r in reviews %}
+        <div class="review">
+          <div class="review-head">
+            <span class="avatar">{{ r.full_name[0]|upper }}</span>
+            <div><b>{{ r.full_name }}</b>{% if r.verified %}<span class="verified">{{ ui.icon('check',12) }} Verified buyer</span>{% endif %}</div>
+            {{ ui.stars(r.rating) }}
+          </div>
+          {% if r.title %}<h5>{{ r.title }}</h5>{% endif %}
+          <p>{{ r.body }}</p>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-inline">No reviews yet. {% if not can_review %}Reviews are open to verified buyers only.{% endif %}</div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if related %}
+<section class="section container">
+  <div class="section-head"><div><span class="eyebrow">You may also like</span><h2>Related products</h2></div></div>
+  <div class="grid-products">
+    {% for r in related %}{{ ui.product_card(r) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Coupons{% endblock %}
+{% block content %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>All coupons</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Code</th><th>Discount</th><th>Min spend</th><th>Used</th><th>Expires</th><th></th></tr></thead>
+      <tbody>
+      {% for c in coupons %}
+        <tr>
+          <td><b>{{ c.code }}</b></td>
+          <td>{{ c.value ~ '%' if c.type=='percent' else money(c.value) }}</td>
+          <td>{{ money(c.min_subtotal_cents) }}</td>
+          <td>{{ c.times_used }}{% if c.max_uses %}/{{ c.max_uses }}{% endif %}</td>
+          <td>{{ c.expires_at or '—' }}</td>
+          <td><form method="post" action="{{ url_for('admin.coupon_delete', cid=c.id) }}">{{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">Delete</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>New coupon</h2></div>
+    <form method="post" class="form-grid">
+      {{ ui.csrf() }}
+      <label class="full">Code<input type="text" name="code" required placeholder="SUMMER20"></label>
+      <label>Type<select name="type"><option value="percent">Percent</option><option value="fixed">Fixed amount</option></select></label>
+      <label>Value<input type="number" step="0.01" name="value" required></label>
+      <label>Min subtotal<input type="number" step="0.01" name="min_subtotal" value="0"></label>
+      <label>Max uses<input type="number" name="max_uses" value="0"></label>
+      <label class="full">Expires (YYYY-MM-DD)<input type="date" name="expires_at"></label>
+      <button class="btn btn-primary btn-sm" type="submit">Create coupon</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

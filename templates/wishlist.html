@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Wishlist · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container cart-page">
+  <h1 class="page-title">Your wishlist</h1>
+  {% if items %}
+    <div class="grid-products">
+      {% for p in items %}{{ ui.product_card(p, tilt=False) }}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      {{ ui.icon('heart', 44) }}
+      <h3>Nothing saved yet</h3>
+      <p>Tap the heart on any product to save it here.</p>
+      <a class="btn btn-primary" href="{{ url_for('catalog.shop') }}">Browse products</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

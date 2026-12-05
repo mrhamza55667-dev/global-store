@@ -1,0 +1,355 @@
+"""GLOBAL STORE — application factory and wiring."""
+import gzip
+import os
+import secrets
+from datetime import datetime, timezone
+
+from flask import (Flask, g, jsonify, redirect, render_template, request,
+                   session, url_for)
+from werkzeug.security import generate_password_hash
+
+import helpers
+from config import config
+from db import close_db, execute, get_db, init_db, query
+from helpers import (all_settings, cart_count, csrf_token, display_currency,
+                     get_currencies, get_setting, get_currency)
+
+# --------------------------------------------------------------------------- #
+# i18n — lightweight string table (extendable; locale stored per session/user)
+# --------------------------------------------------------------------------- #
+LOCALES = {
+    "en": {"name": "English", "dir": "ltr",
+           "home": "Home", "shop": "Shop", "categories": "Categories", "search": "Search products…",
+           "cart": "Cart", "wishlist": "Wishlist", "account": "Account", "login": "Sign in",
+           "register": "Create account", "signout": "Sign out", "add_to_cart": "Add to cart",
+           "buy_now": "Buy now", "checkout": "Checkout", "orders": "Orders", "admin": "Admin",
+           "featured": "Featured", "trending": "Trending now", "new": "New arrivals",
+           "in_stock": "In stock", "out_of_stock": "Out of stock", "reviews": "Reviews"},
+    "bn": {"name": "বাংলা", "dir": "ltr",
+           "home": "হোম", "shop": "শপ", "categories": "ক্যাটাগরি", "search": "পণ্য খুঁজুন…",
+           "cart": "কার্ট", "wishlist": "উইশলিস্ট", "account": "অ্যাকাউন্ট", "login": "সাইন ইন",
+           "register": "অ্যাকাউন্ট খুলুন", "signout": "সাইন আউট", "add_to_cart": "কার্টে যোগ",
+           "buy_now": "এখনই কিনুন", "checkout": "চেকআউট", "orders": "অর্ডার", "admin": "অ্যাডমিন",
+           "featured": "ফিচার্ড", "trending": "ট্রেন্ডিং", "new": "নতুন",
+           "in_stock": "স্টকে আছে", "out_of_stock": "স্টক নেই", "reviews": "রিভিউ"},
+    "es": {"name": "Español", "dir": "ltr",
+           "home": "Inicio", "shop": "Tienda", "categories": "Categorías", "search": "Buscar…",
+           "cart": "Carrito", "wishlist": "Favoritos", "account": "Cuenta", "login": "Entrar",
+           "register": "Crear cuenta", "signout": "Salir", "add_to_cart": "Añadir",
+           "buy_now": "Comprar", "checkout": "Pagar", "orders": "Pedidos", "admin": "Admin",
+           "featured": "Destacados", "trending": "Tendencias", "new": "Novedades",
+           "in_stock": "En stock", "out_of_stock": "Agotado", "reviews": "Reseñas"},
+    "fr": {"name": "Français", "dir": "ltr",
+           "home": "Accueil", "shop": "Boutique", "categories": "Catégories", "search": "Rechercher…",
+           "cart": "Panier", "wishlist": "Favoris", "account": "Compte", "login": "Connexion",
+           "register": "Créer un compte", "signout": "Déconnexion", "add_to_cart": "Ajouter",
+           "buy_now": "Acheter", "checkout": "Paiement", "orders": "Commandes", "admin": "Admin",
+           "featured": "À la une", "trending": "Tendances", "new": "Nouveautés",
+           "in_stock": "En stock", "out_of_stock": "Épuisé", "reviews": "Avis"},
+    "ar": {"name": "العربية", "dir": "rtl",
+           "home": "الرئيسية", "shop": "المتجر", "categories": "الفئات", "search": "ابحث…",
+           "cart": "السلة", "wishlist": "المفضلة", "account": "الحساب", "login": "دخول",
+           "register": "إنشاء حساب", "signout": "خروج", "add_to_cart": "أضف إلى السلة",
+           "buy_now": "اشترِ الآن", "checkout": "الدفع", "orders": "الطلبات", "admin": "الإدارة",
+           "featured": "مميز", "trending": "الأكثر رواجاً", "new": "جديد",
+           "in_stock": "متوفر", "out_of_stock": "غير متوفر", "reviews": "التقييمات"},
+    "hi": {"name": "हिन्दी", "dir": "ltr",
+           "home": "होम", "shop": "दुकान", "categories": "श्रेणियाँ", "search": "खोजें…",
+           "cart": "कार्ट", "wishlist": "विशलिस्ट", "account": "खाता", "login": "साइन इन",
+           "register": "खाता बनाएॅं", "signout": "साइन आउट", "add_to_cart": "कार्ट में डालें",
+           "buy_now": "अभी खरीदें", "checkout": "चेकआउट", "orders": "ऑर्डर", "admin": "एडमिन",
+           "featured": "विशेष", "trending": "ट्रेंडिंग", "new": "नया",
+           "in_stock": "स्टॉक में", "out_of_stock": "स्टॉक ख़त्म", "reviews": "समीक्षाएँ"},
+    "zh": {"name": "中文", "dir": "ltr",
+           "home": "首页", "shop": "商店", "categories": "分类", "search": "搜索商品…",
+           "cart": "购物车", "wishlist": "愿望清单", "account": "账户", "login": "登录",
+           "register": "注册", "signout": "退出", "add_to_cart": "加入购物车",
+           "buy_now": "立即购买", "checkout": "结算", "orders": "订单", "admin": "管理",
+           "featured": "精选", "trending": "热门", "new": "新品",
+           "in_stock": "有货", "out_of_stock": "缺货", "reviews": "评价"},
+}
+
+
+def t(key):
+    loc = session.get("locale", "en")
+    return LOCALES.get(loc, LOCALES["en"]).get(key, LOCALES["en"].get(key, key))
+
+
+# --------------------------------------------------------------------------- #
+# Default data bootstrap (idempotent)
+# --------------------------------------------------------------------------- #
+CATEGORY_SEED = [
+    ("electronics", "Electronics", "headphones"), ("smartphones", "Smartphones", "smartphone"),
+    ("computers", "Computers & Tablets", "laptop"), ("fashion", "Fashion", "shirt"),
+    ("mens-clothing", "Men's Clothing", "shirt"), ("womens-clothing", "Women's Clothing", "shirt"),
+    ("shoes", "Shoes", "footprints"), ("watches", "Watches", "watch"),
+    ("jewelry", "Jewelry", "gem"), ("beauty", "Beauty & Makeup", "sparkles"),
+    ("skincare", "Skincare", "droplet"), ("groceries", "Groceries & Food", "shopping-basket"),
+    ("furniture", "Furniture", "sofa"), ("home-appliances", "Home Appliances", "washing-machine"),
+    ("home", "Home & Living", "home"), ("toys", "Toys & Games", "gamepad-2"),
+    ("baby-products", "Baby Products", "baby"), ("automotive", "Automotive", "car"),
+    ("sports", "Sports & Fitness", "dumbbell"), ("books", "Books", "book-open"),
+    ("tools", "Tools & Hardware", "wrench"), ("garden", "Garden & Outdoor", "sprout"),
+    ("pet-supplies", "Pet Supplies", "paw-print"), ("luggage", "Luggage & Travel", "luggage"),
+    ("health", "Health & Wellness", "heart-pulse"), ("office", "Office & Stationery", "briefcase"),
+    ("accessories", "Accessories", "glasses"), ("misc", "More", "package"),
+]
+
+CURRENCY_SEED = [
+    ("USD", "US Dollar", "$", 1.0, 2), ("EUR", "Euro", "€", 0.92, 2),
+    ("GBP", "British Pound", "£", 0.79, 2), ("BDT", "Bangladeshi Taka", "৳", 120.0, 2),
+    ("INR", "Indian Rupee", "₹", 83.5, 2), ("JPY", "Japanese Yen", "¥", 157.0, 0),
+    ("AED", "UAE Dirham", "د.إ", 3.67, 2), ("CAD", "Canadian Dollar", "C$", 1.37, 2),
+    ("AUD", "Australian Dollar", "A$", 1.5, 2), ("CNY", "Chinese Yuan", "¥", 7.25, 2),
+    ("PKR", "Pakistani Rupee", "₨", 278.0, 2),
+]
+
+
+def ensure_defaults(app):
+    with app.app_context():
+        init_db()
+        db = get_db()
+        # categories — new installs insert legacy slugs directly as children so
+        # the unique parent+name index never sees duplicate parentless names.
+        from taxonomy import SUBCATEGORY_PARENTS, ensure_taxonomy, parent_id_for
+        for sort, (slug, name, icon) in enumerate(CATEGORY_SEED):
+            if not query("SELECT id FROM categories WHERE slug=?", (slug,), one=True):
+                parent_slug = SUBCATEGORY_PARENTS.get(slug)
+                pid = parent_id_for(db, parent_slug) if parent_slug else None
+                db.execute("""INSERT INTO categories(slug,name,icon,sort,
+                               parent_category_id,parent_id) VALUES(?,?,?,?,?,?)""",
+                           (slug, name, icon, sort, pid, pid))
+        ensure_taxonomy(db)
+        # currencies
+        for code, name, sym, rate, decimals in CURRENCY_SEED:
+            if not query("SELECT code FROM currencies WHERE code=?", (code,), one=True):
+                db.execute("INSERT INTO currencies(code,name,symbol,rate_to_usd,decimals) "
+                           "VALUES(?,?,?,?,?)", (code, name, sym, rate, decimals))
+        # settings
+        for k, v in helpers.DEFAULT_SETTINGS.items():
+            if not query("SELECT value FROM settings WHERE key=?", (k,), one=True):
+                db.execute("INSERT INTO settings(key,value) VALUES(?,?)", (k, v))
+        # shipping zones
+        if not query("SELECT id FROM shipping_zones LIMIT 1", one=True):
+            zones = [
+                ("United States", "US", 599, 200, 2, 5),
+                ("Canada", "CA", 799, 250, 3, 7),
+                ("United Kingdom", "GB", 899, 300, 3, 8),
+                ("Europe", "DE,FR,ES,IT,NL,BE,AT,IE,PT,SE,DK,FI,PL", 899, 300, 4, 10),
+                ("South Asia", "BD,IN,PK,LK,NP", 699, 150, 3, 9),
+                ("Middle East", "AE,SA,QA,KW,BH,OM", 1099, 350, 4, 10),
+                ("Asia Pacific", "JP,CN,KR,SG,MY,TH,ID,PH,VN,AU,NZ", 1299, 400, 5, 14),
+            ]
+            for name, countries, base, per, mn, mx in zones:
+                db.execute("""INSERT INTO shipping_zones(name,countries,base_cents,per_item_cents,
+                              min_days,max_days,active) VALUES(?,?,?,?,?,?,1)""",
+                           (name, countries, base, per, mn, mx))
+            db.execute("""INSERT INTO shipping_zones(name,countries,base_cents,per_item_cents,
+                          min_days,max_days,active) VALUES('Rest of World','',1499,400,7,21,1)""")
+        # tax rates
+        if not query("SELECT id FROM tax_rates LIMIT 1", one=True):
+            for c, n, r in [("GB", "VAT", 20), ("DE", "VAT", 19), ("FR", "VAT", 20),
+                            ("ES", "IVA", 21), ("IT", "IVA", 22), ("BD", "VAT", 15),
+                            ("IN", "GST", 18), ("AE", "VAT", 5), ("JP", "Consumption Tax", 10)]:
+                db.execute("INSERT INTO tax_rates(country,name,rate_pct) VALUES(?,?,?)", (c, n, r))
+        # bootstrap admin
+        admin_email = app.config["ADMIN_EMAIL"]
+        if not query("SELECT id FROM users WHERE email=?", (admin_email,), one=True):
+            db.execute("INSERT INTO users(email,password_hash,full_name,role) VALUES(?,?,?,'admin')",
+                       (admin_email, generate_password_hash(app.config["ADMIN_PASSWORD"]),
+                        "Store Admin"))
+        # welcome coupon
+        if not query("SELECT id FROM coupons WHERE code='WELCOME10'", one=True):
+            db.execute("INSERT INTO coupons(code,type,value,min_subtotal_cents,max_uses) "
+                       "VALUES('WELCOME10','percent',10,0,0)")
+        db.commit()
+
+
+# --------------------------------------------------------------------------- #
+# Factory
+# --------------------------------------------------------------------------- #
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(config)
+    # Jinja macros are imported without context in some templates; expose the
+    # CSRF helper as a global so ui.csrf() works everywhere.
+    app.jinja_env.globals["csrf_token"] = csrf_token
+    app.jinja_env.globals["img_url"] = helpers.image_url
+    app.jinja_env.globals["img_srcset"] = helpers.image_srcset
+    if not app.config.get("SECRET_KEY") or app.config["SECRET_KEY"] == "dev-insecure-change-me":
+        # Vercel's bundle is read-only; fall back to the writable /tmp there.
+        if os.environ.get("VERCEL"):
+            keydir = os.path.join(__import__("tempfile").gettempdir(), "global-store")
+        else:
+            keydir = os.path.join(app.config["BASE_DIR"], "instance")
+        keyfile = os.path.join(keydir, ".secret")
+        os.makedirs(os.path.dirname(keyfile), exist_ok=True)
+        if os.path.exists(keyfile):
+            app.config["SECRET_KEY"] = open(keyfile).read().strip()
+        else:
+            sk = secrets.token_hex(32)
+            open(keyfile, "w").write(sk)
+            app.config["SECRET_KEY"] = sk
+    app.teardown_appcontext(close_db)
+
+    from auth import bp as auth_bp
+    from catalog import bp as catalog_bp
+    from cart import bp as cart_bp
+    from checkout import bp as checkout_bp
+    from admin import bp as admin_bp
+    for bp in (auth_bp, catalog_bp, cart_bp, checkout_bp, admin_bp):
+        app.register_blueprint(bp)
+
+    CSRF_EXEMPT = {"checkout.stripe_webhook"}
+
+    @app.before_request
+    def load_user():
+        g.user = None
+        uid = session.get("user_id")
+        if uid:
+            u = query("SELECT * FROM users WHERE id=? AND is_active=1", (uid,), one=True)
+            if u:
+                g.user = u
+            else:
+                session.pop("user_id", None)
+        if g.user and not session.get("currency"):
+            session["currency"] = g.user["currency"] or app.config["DEFAULT_CURRENCY"]
+        if g.user and not session.get("locale"):
+            session["locale"] = g.user["locale"] or "en"
+
+    @app.before_request
+    def csrf_protect():
+        if request.method == "POST" and request.endpoint not in CSRF_EXEMPT:
+            from helpers import validate_csrf
+            validate_csrf()
+
+    @app.context_processor
+    def inject_globals():
+        loc = session.get("locale", "en")
+        return {
+            "current_user": g.get("user"),
+            "settings": all_settings(),
+            "nav_categories": helpers.category_tree(),
+            "cart_count": cart_count() if True else 0,
+            "money": lambda cents, cur=None: helpers.money(cents, cur),
+            "sale": helpers.sale_state(),
+            "sale_price": helpers.sale_price_cents,
+            "price_for_display": helpers.price_for_display,
+            "img_url": helpers.image_url,
+            "img_srcset": helpers.image_srcset,
+            "usd_money": lambda cents: helpers.money(
+                helpers.convert_cents(cents, "USD", display_currency()), display_currency()),
+            "currency_decimals": helpers.currency_decimals,
+            "display_currency": display_currency(),
+            "currencies": get_currencies(),
+            "locales": LOCALES,
+            "current_locale": loc,
+            "lang_dir": LOCALES.get(loc, LOCALES["en"])["dir"],
+            "t": t,
+            "csrf_token": csrf_token,
+            "now_year": datetime.now(timezone.utc).year,
+        }
+
+    @app.after_request
+    def security_and_cache_headers(resp):
+        # Security hardening — safe defaults compatible with the storefront.
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        resp.headers.setdefault("Permissions-Policy",
+                                 "geolocation=(), microphone=(), camera=()")
+        resp.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "img-src 'self' https: data:; "
+            "style-src 'self' 'unsafe-inline' https:; "
+            "script-src 'self' 'unsafe-inline' https:; "
+            "font-src 'self' https: data:; "
+            "connect-src 'self' https:; "
+            "frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:",
+        )
+        # Static assets: images/fonts are effectively immutable and get a
+        # longer cache; CSS/JS revalidate daily so deploys are picked up.
+        if request.path.startswith("/static/"):
+            if request.path.startswith(("/static/img/", "/static/fonts/")):
+                resp.headers["Cache-Control"] = "public, max-age=2592000, immutable"
+            else:
+                resp.headers["Cache-Control"] = "public, max-age=86400"
+
+        # Lightweight gzip for text responses (no extra dependency). Skip
+        # streamed files, already-encoded bodies and tiny payloads.
+        accept = request.headers.get("Accept-Encoding", "")
+        ctype = (resp.mimetype or "").lower()
+        compressible = ctype in ("text/html", "text/css", "text/plain",
+                                 "application/javascript", "text/javascript", "application/json",
+                                 "application/xml", "image/svg+xml")
+        if (resp.status_code == 200 and compressible and "gzip" in accept
+                and not resp.headers.get("Content-Encoding")
+                and (not resp.direct_passthrough
+                     or request.path.startswith("/static/"))):
+            # send_file() responses stream from disk by default; disable
+            # passthrough so the body can be compressed in memory.
+            resp.direct_passthrough = False
+            data = resp.get_data()
+            if len(data) >= 1024:
+                resp.set_data(gzip.compress(data, 6))
+                resp.headers["Content-Encoding"] = "gzip"
+                resp.headers["Vary"] = "Accept-Encoding"
+                resp.headers["Content-Length"] = str(len(resp.get_data()))
+        return resp
+
+    @app.errorhandler(400)
+    def e400(e):
+        return render_template("error.html", code=400, msg=getattr(e, "description",
+                               "Bad request."), settings=all_settings()), 400
+
+    @app.errorhandler(403)
+    def e403(e):
+        return render_template("error.html", code=403,
+                               msg="You don't have permission to view this page.",
+                               settings=all_settings()), 403
+
+    @app.errorhandler(404)
+    def e404(e):
+        return render_template("error.html", code=404,
+                               msg="The page you're looking for doesn't exist.",
+                               settings=all_settings()), 404
+
+    @app.errorhandler(500)
+    def e500(e):
+        app.logger.exception("server error")
+        return render_template("error.html", code=500,
+                               msg="Something went wrong on our side. Please try again.",
+                               settings=all_settings()), 500
+
+    @app.route("/healthz")
+    def healthz():
+        return jsonify({"ok": True, "store": "GLOBAL STORE"})
+
+    @app.route("/robots.txt")
+    def robots():
+        return ("User-agent: *\nAllow: /\nSitemap: "
+                f"{request.url_root}sitemap.xml\n"), 200, {"Content-Type": "text/plain"}
+
+    @app.route("/sitemap.xml")
+    def sitemap():
+        urls = [request.url_root]
+        for c in query("SELECT slug FROM categories"):
+            urls.append(request.url_root + "category/" + c["slug"])
+        for p in query("SELECT slug FROM products WHERE is_active=1"):
+            urls.append(request.url_root + "product/" + p["slug"])
+        body = ['<?xml version="1.0" encoding="UTF-8"?>',
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        for u in urls:
+            body.append(f"<url><loc>{u}</loc></url>")
+        body.append("</urlset>")
+        return "\n".join(body), 200, {"Content-Type": "application/xml"}
+
+    ensure_defaults(app)
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)

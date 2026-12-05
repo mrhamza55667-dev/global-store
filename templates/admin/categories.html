@@ -1,0 +1,69 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Categories{% endblock %}
+{% block content %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Category hierarchy</h2>
+      <small>12 main parents · subcategories nested below</small>
+    </div>
+    <div class="category-tree">
+      {% for c in categories %}
+        <details class="cat-tree-group" {{ 'open' if loop.first }}>
+          <summary>
+            <b>{{ c.name }}</b>
+            <span>{{ c.total }} products · {{ c.subcategories|length }} subcategories</span>
+          </summary>
+          <form method="post" action="{{ url_for('admin.category_update', cid=c.id) }}" class="cat-tree-edit">
+            {{ ui.csrf() }}
+            <label>Name (locked)<input type="text" value="{{ c.name }}" disabled></label>
+            <label>Product target<input type="number" min="0" name="product_target" value="{{ c.product_target }}" style="width:100px"></label>
+            <label>Icon<input type="text" name="icon" value="{{ c.icon }}"></label>
+            <label>Sort<input type="number" name="sort" value="{{ c.sort }}" style="width:76px"></label>
+            <label class="full">Description<input type="text" name="description" value="{{ c.description }}"></label>
+            <button class="btn btn-ghost btn-sm" type="submit">Save parent</button>
+          </form>
+          <div class="cat-tree-children">
+            {% for s in c.subcategories %}
+              <form method="post" action="{{ url_for('admin.category_update', cid=s.id) }}" class="cat-tree-edit">
+                {{ ui.csrf() }}
+                <label>Name<input type="text" name="name" value="{{ s.name }}" required></label>
+                <label>Parent
+                  <select name="parent_id">
+                    {% for p in parents %}<option value="{{ p.id }}" {{ 'selected' if p.id == c.id }}>{{ p.name }}</option>{% endfor %}
+                  </select>
+                </label>
+                <label>Sort<input type="number" name="sort" value="{{ s.sort }}" style="width:76px"></label>
+                <label>Products<b>{{ s.n }}</b></label>
+                <button class="btn btn-ghost btn-sm" type="submit">Save</button>
+                <button class="btn btn-danger btn-sm" type="submit" formaction="{{ url_for('admin.category_delete', cid=s.id) }}"
+                        onclick="return confirm('Delete this subcategory? Products become uncategorised.')">Delete</button>
+              </form>
+            {% else %}<p class="muted">No subcategories yet.</p>{% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Add subcategory</h2></div>
+    <form method="post" class="form-grid">
+      {{ ui.csrf() }}
+      <label class="full">Name<input type="text" name="name" required maxlength="80"></label>
+      <label class="full">Parent
+        <select name="parent_id" required>
+          {% for p in parents %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Slug (optional)<input type="text" name="slug"></label>
+      <label>Icon<input type="text" name="icon" value="package"></label>
+      <label>Sort<input type="number" name="sort" value="99"></label>
+      <label class="full">Description<textarea name="description" rows="2"></textarea></label>
+      <button class="btn btn-primary btn-sm" type="submit">Create subcategory</button>
+    </form>
+    <p class="muted mt-2">The 12 main categories are fixed and protected. New categories are always added as subcategories.</p>
+  </section>
+</div>
+{% endblock %}

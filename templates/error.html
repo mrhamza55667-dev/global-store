@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ code }} · {{ settings.site_name }}{% endblock %}
+{% block content %}
+<div class="container error-page">
+  <div class="error-code">{{ code }}</div>
+  <h1>{{ msg }}</h1>
+  <a class="btn btn-primary" href="{{ url_for('catalog.home') }}">Back to home</a>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Currencies{% endblock %}
+{% block content %}
+<div class="admin-cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Active currencies</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Code</th><th>Name</th><th>Symbol</th><th>Rate (1 USD =)</th><th>Decimals</th><th></th></tr></thead>
+      <tbody>
+      {% for c in currencies %}
+        <tr>
+          <td><b>{{ c.code }}</b></td>
+          <td><form method="post" class="inline-form">{{ ui.csrf() }}
+            <input type="hidden" name="code" value="{{ c.code }}">
+            <input type="text" name="name" value="{{ c.name }}">
+          </td>
+          <td><input type="text" name="symbol" value="{{ c.symbol }}" style="width:70px"></td>
+          <td><input type="number" step="0.0001" name="rate" value="{{ c.rate_to_usd }}" style="width:110px"></td>
+          <td><select name="decimals"><option value="2" {{ 'selected' if c.decimals == 2 }}>2 (cents)</option><option value="0" {{ 'selected' if c.decimals == 0 }}>0 (whole)</option></select></td>
+          <td><button class="btn btn-ghost btn-xs" type="submit">Save</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Add / update currency</h2></div>
+    <form method="post" class="form-grid">
+      {{ ui.csrf() }}
+      <label>Code<input type="text" name="code" maxlength="3" required placeholder="CHF"></label>
+      <label>Name<input type="text" name="name" placeholder="Swiss Franc"></label>
+      <label>Symbol<input type="text" name="symbol" placeholder="CHF"></label>
+      <label>Rate to USD<input type="number" step="0.0001" name="rate" value="1"></label>
+      <label>Decimals<select name="decimals"><option value="2">2 (cents)</option><option value="0">0 (whole — JPY/KRW)</option></select></label>
+      <button class="btn btn-primary btn-sm" type="submit">Save currency</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

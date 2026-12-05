@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Order {{ order.order_no }} · {{ settings.site_name }}{% endblock %}
+{% set steps = ['paid','processing','shipped','delivered'] %}
+{% block content %}
+<div class="container cart-page">
+  <nav class="crumbs"><a href="{{ url_for('checkout.orders') }}">Orders</a><span>/</span><span>{{ order.order_no }}</span></nav>
+  <div class="order-head">
+    <div>
+      <h1 class="page-title">Order {{ order.order_no }}</h1>
+      <p class="shop-sub">Placed {{ order.created_at[:10] }} · {{ order.email }}</p>
+    </div>
+    <div class="order-status-big st-{{ order.status }}">{{ 'Paid' if order.status == 'test_paid' else order.status|replace('_',' ')|title }}</div>
+  </div>
+
+  {% if order.status in ('paid','processing','shipped','delivered') %}
+  <div class="track-steps">
+    {% set idx = steps.index(order.status) if order.status in steps else 0 %}
+    {% for s in steps %}
+      <div class="track-step {{ 'done' if loop.index0 <= idx }}"><span class="ts-dot">{{ ui.icon('check',12) if loop.index0 <= idx else '' }}</span><span>{{ s|title }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if order.tracking_no %}
+  <div class="tracking-card">
+    {{ ui.icon('truck',20) }}
+    <div><b>Tracking {{ order.carrier }}</b><br><span class="mono">{{ order.tracking_no }}</span></div>
+  </div>
+  {% endif %}
+
+  <div class="order-detail-grid">
+    <div class="od-items">
+      <h3>Items</h3>
+      {% for it in items %}
+      <div class="od-item">
+        <div><b>{{ it.name }}</b>{% if it.variant_label %}<small>{{ it.variant_label }}</small>{% endif %}<small>Qty {{ it.qty }}</small></div>
+        <span class="oi-money">{{ money(it.total_cents, order.currency) }}
+          {% if it.original_unit_price_cents and it.original_unit_price_cents > it.unit_price_cents %}
+          <s class="price-was">{{ money(it.original_unit_price_cents * it.qty, order.currency) }}</s>
+          {% endif %}</span>
+      </div>
+      {% endfor %}
+      <div class="od-totals">
+        <div class="sum-row"><span>Subtotal</span><span>{{ money(order.subtotal_cents + order.sale_discount_cents, order.currency) }}</span></div>
+        {% if order.sale_discount_cents %}
+        <div class="sum-row sum-sale"><span>Storewide sale · {{ order.sale_pct }}% OFF</span><span>−{{ money(order.sale_discount_cents, order.currency) }}</span></div>
+        {% endif %}
+        <div class="sum-row"><span>Shipping</span><span>{{ money(order.shipping_cents, order.currency) }}</span></div>
+        <div class="sum-row"><span>Tax</span><span>{{ money(order.tax_cents, order.currency) }}</span></div>
+        {% if order.discount_cents %}<div class="sum-row"><span>Discount</span><span>−{{ money(order.discount_cents, order.currency) }}</span></div>{% endif %}
+        <div class="sum-total"><span>Total</span><b>{{ money(order.total_cents, order.currency) }}</b></div>
+      </div>
+    </div>
+    <div class="od-side">
+      <div class="co-block">
+        <h3>Shipping to</h3>
+        <p class="addr">{{ address.full_name }}<br>{{ address.line1 }}{% if address.line2 %}<br>{{ address.line2 }}{% endif %}<br>{{ address.city }} {{ address.state }} {{ address.postal }}<br>{{ address.country }}</p>
+      </div>
+      <div class="co-block">
+        <h3>Payments</h3>
+        {% for pay in payments %}
+          <div class="pay-row"><b>{{ pay.provider|title }}</b><span class="pay-status st-{{ pay.status }}">{{ pay.status|replace('_',' ')|title }}</span></div>
+        {% endfor %}
+        {% if order.payment_mode != 'test' and order.status in ('paid','processing','shipped','delivered') %}
+        <a class="btn btn-ghost btn-sm w-full mt-2" href="{{ url_for('checkout.payment_receipt', order_no=order.order_no) }}">
+          {{ ui.icon('download', 15) }} View receipt
+        </a>
+        {% endif %}
+      </div>
+      {% if order.payment_mode != 'test' and order.status in ('paid','processing','shipped','delivered') %}
+      <div class="co-block">
+        <h3>Returns</h3>
+        {% if returns %}
+          {% for r in returns %}<div class="return-row"><span>{{ r.reason[:60] }}</span><span class="pay-status">{{ r.status }}</span></div>{% endfor %}
+        {% else %}
+        <form method="post" action="{{ url_for('checkout.request_return', order_no=order.order_no) }}">
+          {{ ui.csrf() }}
+          <textarea name="reason" rows="2" placeholder="Reason for return…" required></textarea>
+          <button class="btn btn-ghost btn-sm w-full" type="submit">Request return</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

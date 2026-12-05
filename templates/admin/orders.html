@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Orders{% endblock %}
+{% block content %}
+<div class="filter-tabs">
+  <a class="{{ 'active' if not status }}" href="{{ url_for('admin.orders') }}">All</a>
+  {% for s in ['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'] %}
+    <a class="{{ 'active' if status==s }}" href="{{ url_for('admin.orders', status=s) }}">{{ s|replace('_',' ')|title }} ({{ counts.get(s,0) }})</a>
+  {% endfor %}
+</div>
+<section class="panel">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Status</th><th>Total</th><th></th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+      <tr>
+        <td><b>{{ o.order_no }}</b></td>
+        <td>{{ o.email }}</td>
+        <td>{{ o.created_at[:16] }}</td>
+        <td><span class="order-status st-{{ o.status }}">{{ 'Paid' if o.status == 'test_paid' else o.status|replace('_',' ')|title }}</span></td>
+        <td>{{ money(o.total_cents, o.currency) }}</td>
+        <td><a class="btn btn-ghost btn-xs" href="{{ url_for('admin.order_detail', oid=o.id) }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not orders %}<p class="muted pad">No orders in this view.</p>{% endif %}
+</section>
+{% endblock %}

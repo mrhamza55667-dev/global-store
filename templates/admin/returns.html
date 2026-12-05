@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Returns{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Customer</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for r in returns %}
+      <tr>
+        <td><b>{{ r.order_no }}</b><br><small>{{ money(r.total_cents) }}</small></td>
+        <td>{{ r.email }}</td>
+        <td>{{ r.reason }}</td>
+        <td><span class="order-status">{{ r.status }}</span></td>
+        <td><form method="post" class="inline-form">
+          {{ ui.csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
+          <select name="status">
+            {% for s in ['requested','approved','rejected','refunded'] %}<option value="{{ s }}" {{ 'selected' if r.status==s }}>{{ s|title }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-ghost btn-xs" type="submit">Update</button>
+        </form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not returns %}<p class="muted pad">No return requests.</p>{% endif %}
+</section>
+{% endblock %}

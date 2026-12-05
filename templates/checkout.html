@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Checkout · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container checkout-page">
+  <h1 class="page-title">Secure checkout</h1>
+  <div class="checkout-layout">
+    <form class="checkout-form" method="post" action="{{ url_for('checkout.place_order') }}" id="checkoutForm">
+      {{ ui.csrf() }}
+      <section class="co-block">
+        <h3><span class="step-num">1</span> Shipping address</h3>
+        {% if addresses %}
+        <div class="saved-addrs">
+          {% for a in addresses %}
+            <button type="button" class="saved-addr"
+              data-name="{{ a.full_name }}" data-line1="{{ a.line1 }}" data-line2="{{ a.line2 }}"
+              data-city="{{ a.city }}" data-state="{{ a.state }}" data-postal="{{ a.postal }}"
+              data-country="{{ a.country }}" data-phone="{{ a.phone }}">
+              <b>{{ a.full_name }}</b><span>{{ a.line1 }}, {{ a.city }} {{ a.postal }}, {{ a.country }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="form-grid">
+          <label class="full">Full name<input type="text" name="full_name" required value="{{ current_user.full_name }}"></label>
+          <label class="full">Address line 1<input type="text" name="line1" required></label>
+          <label class="full">Address line 2 (optional)<input type="text" name="line2"></label>
+          <label>City<input type="text" name="city" required></label>
+          <label>State / Region<input type="text" name="state"></label>
+          <label>Postal code<input type="text" name="postal"></label>
+          <label>Phone<input type="tel" name="phone"></label>
+          <label class="full">Country
+            <select name="country" id="countrySel">
+              {% for code, name in countries %}<option value="{{ code }}" {{ 'selected' if code == country }}>{{ name }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="co-block">
+        <h3><span class="step-num">2</span> Payment method</h3>
+        {% if providers %}
+          <div class="pay-options">
+            {% for pv in providers %}
+            <label class="pay-opt {{ 'sel' if loop.first }}">
+              <input type="radio" name="provider" value="{{ pv }}" {{ 'checked' if loop.first }}>
+              <span class="pay-opt-body">
+                <b>{% if pv == 'stripe' %}Stripe{% elif pv == 'paypal' %}PayPal{% else %}{{ pv|title }}{% endif %}</b>
+                <span>{% if pv == 'stripe' %}Card, Apple Pay, Google Pay & more via Stripe{% elif pv == 'paypal' %}Pay with your PayPal balance or card{% else %}Secure payment{% endif %}</span>
+              </span>
+              <span class="pay-logo">{% if pv == 'stripe' %}stripe{% elif pv == 'paypal' %}PayPal{% else %}{{ pv|upper }}{% endif %}</span>
+            </label>
+            {% endfor %}
+          </div>
+          <p class="pay-secure">{{ ui.icon('shield',16) }} Live gateways open their own secure page. Card data never touches our servers.</p>
+        {% else %}
+          <div class="notice notice-warn">
+            <b>Payment gateways are not configured yet.</b>
+            <p>Add <code>STRIPE_SECRET_KEY</code> or <code>PAYPAL_CLIENT_ID</code>/<code>SECRET</code> to your
+            <code>.env</code> to enable live checkout. Orders cannot be marked paid without a real gateway —
+            this store never fakes a successful payment.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="co-block">
+        <h3><span class="step-num">3</span> Coupon</h3>
+        <div class="coupon-row">
+          <input type="text" name="coupon" value="{{ coupon }}" placeholder="Coupon code (try WELCOME10)">
+          <a class="btn btn-ghost" href="{{ url_for('checkout.checkout', country=country, coupon='WELCOME10') }}">Apply</a>
+        </div>
+        {% if totals.coupon_err %}<p class="field-err">{{ totals.coupon_err }}</p>{% endif %}
+      </section>
+
+      {% if providers %}
+        <button class="btn btn-primary btn-lg w-full" type="submit">
+          Continue to payment · {{ money(totals.total, totals.currency) }} {{ ui.icon('chev',16) }}
+        </button>
+      {% else %}
+        <button class="btn btn-primary btn-lg w-full" type="button" disabled>Payment not configured</button>
+      {% endif %}
+      <p class="co-terms">By placing this order you agree to our <a href="{{ url_for('catalog.static_page', name='terms') }}">Terms</a> and <a href="{{ url_for('catalog.static_page', name='returns') }}">Returns policy</a>.</p>
+    </form>
+
+    <aside class="cart-summary checkout-summary">
+      <h3>Order summary</h3>
+      <div class="co-items">
+        {% for it in items %}
+        <div class="co-item">
+          {% set co_img = it.image or '/static/img/placeholder.svg' %}
+          <img src="{{ img_url(co_img, 96) }}"
+               srcset="{{ img_srcset(co_img, (96, 160)) }}"
+               sizes="48px" alt="{{ it.name }}" width="48" height="48"
+               loading="lazy" decoding="async"
+               onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
+          <div><span class="co-item-name">{{ it.name }}</span>{% if it.variant_value %}<small>{{ it.variant_value }}</small>{% endif %}<small>Qty {{ it.qty }}</small></div>
+          <span class="co-item-money">
+            {{ money(it.line_display, totals.currency) }}
+            {% if totals.sale_pct %}<s class="price-was">{{ money(it.original_line_display, totals.currency) }}</s>{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="sum-row">
+        <span>Subtotal</span>
+        <b>{{ money(totals.original_subtotal if totals.sale_pct else totals.subtotal, totals.currency) }}</b>
+      </div>
+      {% if totals.sale_discount %}
+      <div class="sum-row sum-sale">
+        <span>{{ totals.sale_label }} · {{ totals.sale_pct }}% OFF</span>
+        <b>−{{ money(totals.sale_discount, totals.currency) }}</b>
+      </div>
+      {% endif %}
+      <div class="sum-row"><span>Shipping · {{ totals.shipping_zone.name }}</span><b>{{ 'Free' if totals.shipping == 0 else money(totals.shipping, totals.currency) }}</b></div>
+      <div class="sum-row"><span>Tax{% if totals.tax_rate %} ({{ totals.tax_rate }}%){% endif %}</span><b>{{ money(totals.tax, totals.currency) }}</b></div>
+      {% if totals.discount %}<div class="sum-row sum-disc"><span>Coupon</span><b>−{{ money(totals.discount, totals.currency) }}</b></div>{% endif %}
+      <div class="sum-total"><span>Total</span><b>{{ money(totals.total, totals.currency) }}</b></div>
+      {% if totals.sale_discount or totals.discount %}
+      <p class="sum-note sum-save-note">{{ ui.icon('tag',16) }} You save
+        <b>{{ money(totals.sale_discount + totals.discount, totals.currency) }}</b> on this order.</p>
+      {% endif %}
+      <p class="delivery-est">{{ ui.icon('truck',16) }} Delivery in {{ totals.shipping_zone.min }}–{{ totals.shipping_zone.max }} business days</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ (cat.name ~ ' — ') if cat else '' }}Shop{% if q %} · “{{ q }}”{% endif %} · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container shop-head">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('catalog.home') }}">{{ t('home') }}</a>
+    <span>/</span>
+    <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
+    {% for crumb in crumbs %}<span>/</span>
+      {% if loop.last %}<span>{{ crumb.name }}</span>
+      {% else %}<a href="{{ url_for('catalog.shop', slug=crumb.slug) }}">{{ crumb.name }}</a>{% endif %}
+    {% endfor %}
+  </nav>
+  <h1 class="shop-title">{{ cat.name if cat else ('Search results' if q else 'All products') }}</h1>
+  <p class="shop-sub">{{ pg.total }} {{ 'product' if pg.total == 1 else 'products' }}{% if q %} for “{{ q }}”{% endif %}</p>
+</div>
+
+{% if cat and crumbs|length == 1 and sub_cats %}
+<div class="container subcat-band">
+  <span class="eyebrow">Browse {{ cat.name }}</span>
+  <div class="subcat-grid">
+    {% for s in sub_cats %}
+      <a class="subcat-card" href="{{ url_for('catalog.shop', slug=s.slug) }}">
+        <span>{{ s.name }}</span><b>{{ s.n }} products</b>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="container shop-layout">
+  <aside class="filters" id="filters">
+    <form method="get" action="{{ url_for('catalog.shop', slug=cat.slug) if cat else url_for('catalog.shop') }}" id="filterForm">
+      <div class="filter-block">
+        <h4>Category</h4>
+        <div class="filter-cats">
+          <a class="{{ 'active' if not cat }}" href="{{ url_for('catalog.shop') }}">All</a>
+          {% for c in categories %}
+            <details class="filter-group" {{ 'open' if parent_cat and parent_cat.id == c.id }}>
+              <summary class="{{ 'active' if parent_cat and parent_cat.id == c.id }}">
+                {{ c.name }}<span>{{ c.subcategories|length }}</span>
+              </summary>
+              <div class="filter-group-links">
+                <a href="{{ url_for('catalog.shop', slug=c.slug) }}">All {{ c.name }}</a>
+                {% for s in c.subcategories %}
+                  <a class="{{ 'active' if cat and cat.id == s.id }}" href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }}</a>
+                {% endfor %}
+              </div>
+            </details>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <h4>Sort by</h4>
+        <select name="sort" onchange="this.form.submit()">
+          <option value="popular" {{ 'selected' if sort=='popular' }}>Most popular</option>
+          <option value="new" {{ 'selected' if sort=='new' }}>Newest</option>
+          <option value="price_asc" {{ 'selected' if sort=='price_asc' }}>Price: low → high</option>
+          <option value="price_desc" {{ 'selected' if sort=='price_desc' }}>Price: high → low</option>
+          <option value="rating" {{ 'selected' if sort=='rating' }}>Top rated</option>
+          <option value="name" {{ 'selected' if sort=='name' }}>Name A–Z</option>
+        </select>
+      </div>
+
+      {% if brands %}
+      <div class="filter-block">
+        <h4>Brand</h4>
+        <select name="brand">
+          <option value="">All brands</option>
+          {% for b in brands %}<option value="{{ b.brand }}" {{ 'selected' if request.args.get('brand')==b.brand }}>{{ b.brand }} ({{ b.n }})</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      {% if sizes %}
+      <div class="filter-block">
+        <h4>Size</h4>
+        <select name="size">
+          <option value="">Any size</option>
+          {% for s in sizes %}<option value="{{ s.v }}" {{ 'selected' if (size_q|lower) == (s.v|lower) }}>{{ s.v }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      {% if colors %}
+      <div class="filter-block">
+        <h4>Colour</h4>
+        <select name="color">
+          <option value="">Any colour</option>
+          {% for c in colors %}<option value="{{ c.v }}" {{ 'selected' if (color_q|lower) == (c.v|lower) }}>{{ c.v }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="filter-block">
+        <h4>Price</h4>
+        <div class="price-row">
+          <input type="number" name="min_price" placeholder="Min" min="0" value="{{ request.args.get('min_price','') }}">
+          <span>–</span>
+          <input type="number" name="max_price" placeholder="Max" min="0" value="{{ request.args.get('max_price','') }}">
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <h4>Rating</h4>
+        <select name="rating">
+          <option value="">Any rating</option>
+          {% for r in [4.5,4,3.5,3] %}<option value="{{ r }}" {{ 'selected' if request.args.get('rating')|float(0) == r }}>{{ r }}★ &amp; up</option>{% endfor %}
+        </select>
+      </div>
+
+      <label class="check"><input type="checkbox" name="in_stock" value="1" {{ 'checked' if request.args.get('in_stock') }}> In stock only</label>
+      <input type="hidden" name="q" value="{{ q }}">
+      <button class="btn btn-dark w-full" type="submit">Apply filters</button>
+      <a class="btn btn-ghost w-full mt-2" href="{{ url_for('catalog.shop', slug=cat.slug if cat else None) }}">Reset</a>
+    </form>
+  </aside>
+
+  <div class="shop-main">
+    <div class="shop-toolbar">
+      <button class="btn btn-ghost btn-sm only-mobile" id="filterToggle">{{ ui.icon('grid',16) }} Filters</button>
+      <span class="shop-count">{{ pg.total }} results</span>
+    </div>
+
+    {% if items %}
+      <div class="grid-products">
+        {% for p in items %}{{ ui.product_card(p, priority=loop.index <= 4) }}{% endfor %}
+      </div>
+
+      {% if pg.pages > 1 %}
+      <nav class="pagination" aria-label="Pagination">
+        {% if pg.has_prev %}
+          <a class="page-btn" href="{{ url_for('catalog.shop', slug=cat.slug if cat else None, page=pg.page-1, q=request.args.get('q'), sort=request.args.get('sort'), brand=request.args.get('brand'), min_price=request.args.get('min_price'), max_price=request.args.get('max_price'), rating=request.args.get('rating'), in_stock=request.args.get('in_stock'), size=size_q, color=color_q) }}">← Prev</a>
+        {% endif %}
+        {% for n in range(1, pg.pages+1) %}
+          {% if n == 1 or n == pg.pages or (n >= pg.page-2 and n <= pg.page+2) %}
+            <a class="page-btn {{ 'active' if n == pg.page }}" href="{{ url_for('catalog.shop', slug=cat.slug if cat else None, page=n, q=request.args.get('q'), sort=request.args.get('sort'), brand=request.args.get('brand'), min_price=request.args.get('min_price'), max_price=request.args.get('max_price'), rating=request.args.get('rating'), in_stock=request.args.get('in_stock'), size=size_q, color=color_q) }}">{{ n }}</a>
+          {% elif n == 2 or n == pg.pages-1 %}
+            <span class="page-dots">…</span>
+          {% endif %}
+        {% endfor %}
+        {% if pg.has_next %}
+          <a class="page-btn" href="{{ url_for('catalog.shop', slug=cat.slug if cat else None, page=pg.page+1, q=request.args.get('q'), sort=request.args.get('sort'), brand=request.args.get('brand'), min_price=request.args.get('min_price'), max_price=request.args.get('max_price'), rating=request.args.get('rating'), in_stock=request.args.get('in_stock'), size=size_q, color=color_q) }}">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        {{ ui.icon('search', 40) }}
+        <h3>No products match those filters</h3>
+        <p>Try removing a filter, widening the price range, or searching a different term.</p>
+        <a class="btn btn-primary" href="{{ url_for('catalog.shop', slug=cat.slug if cat else None) }}">Clear filters</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Products{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="inline-form">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search name, brand, SKU…">
+    <button class="btn btn-dark btn-sm" type="submit">Search</button>
+  </form>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('admin.product_new') }}">{{ ui.icon('plus',16) }} New product</a>
+</div>
+
+<section class="panel">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th></th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td>{% set ap_img = p.image or '/static/img/placeholder.svg' %}<img class="thumb-sm"
+          src="{{ img_url(ap_img, 88) }}" alt="" width="44" height="44"
+          loading="lazy" decoding="async"
+          onerror="this.onerror=null;this.src='/static/img/placeholder.svg'"></td>
+        <td><b>{{ p.name[:48] }}</b><br><small>{{ p.brand }} · {{ p.source }}</small></td>
+        <td>{{ p.cat or '—' }}</td>
+        <td>{{ money(p.base_price_cents, p.currency) }}</td>
+        <td class="{{ 'text-danger' if p.stock<=5 else '' }}">{{ p.stock }}</td>
+        <td><span class="dot {{ 'on' if p.is_active else 'off' }}"></span>{{ 'Active' if p.is_active else 'Hidden' }}</td>
+        <td class="actions">
+          <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.product_edit', pid=p.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('admin.product_delete', pid=p.id) }}" onsubmit="return confirm('Delete this product?')">
+            {{ ui.csrf() }}<button class="btn btn-danger btn-xs" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not products %}<p class="muted pad">No products. <a href="{{ url_for('admin.import_catalog') }}">Import real catalogue</a>.</p>{% endif %}
+</section>
+
+{% if pages > 1 %}
+<nav class="pagination">
+  {% for n in range(1,pages+1) if n==1 or n==pages or (n>=page-1 and n<=page+1) %}
+    <a class="page-btn {{ 'active' if n==page }}" href="{{ url_for('admin.products', q=q, page=n) }}">{{ n }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+<p class="muted">Showing {{ products|length }} of {{ total }} products.</p>
+{% endblock %}

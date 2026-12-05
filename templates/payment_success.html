@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Payment confirmed · {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="container receipt-page">
+  <div class="receipt-toolbar">
+    <a class="link-btn" href="{{ url_for('checkout.order_detail', order_no=order.order_no) }}">
+      {{ ui.icon('chev', 16) }} Back to order
+    </a>
+    <a class="btn btn-dark btn-sm" href="{{ url_for('checkout.payment_receipt', order_no=order.order_no) }}">
+      {{ ui.icon('download', 15) }} View receipt
+    </a>
+  </div>
+
+  <div class="pay-success-hero" role="status" aria-live="polite">
+    <span class="success-mark success-mark-live">{{ ui.icon('check', 34) }}</span>
+    <div>
+      <span class="chip-live">Payment confirmed</span>
+      <h1>Payment successful</h1>
+      <p>Your {{ payment.provider|title }} payment was verified and your order is confirmed.</p>
+      <p>Order <b class="mono">{{ order.order_no }}</b> · {{ money(order.total_cents, order.currency) }} paid.</p>
+    </div>
+  </div>
+
+  <div class="pay-success-grid">
+    <article class="co-block">
+      <h3>Order summary</h3>
+      <div class="receipt-meta receipt-meta-compact">
+        <div><small>Order ID</small><b class="mono">{{ order.order_no }}</b></div>
+        <div><small>Payment</small><b>{{ payment.provider|title }}</b></div>
+        <div><small>Status</small><b class="ok-text">{{ order.status|replace('_',' ')|title }}</b></div>
+        <div><small>Total paid</small><b>{{ money(order.total_cents, order.currency) }}</b></div>
+      </div>
+      <div class="od-items compact-items">
+        {% for it in items %}
+        <div class="od-item">
+          <div><b>{{ it.name }}</b>{% if it.variant_label %}<small>{{ it.variant_label }}</small>{% endif %}<small>Qty {{ it.qty }}</small></div>
+          <span class="oi-money">{{ money(it.total_cents, order.currency) }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="co-block">
+      <h3>Shipping to</h3>
+      <p class="addr">{{ address.full_name }}<br>{{ address.line1 }}{% if address.line2 %}<br>{{ address.line2 }}{% endif %}<br>{{ address.city }} {{ address.state }} {{ address.postal }}<br>{{ address.country }}</p>
+      <div class="pay-safe-note">
+        {{ ui.icon('shield', 16) }}
+        <span>Payment was confirmed by {{ payment.provider|title }}. Card details never touch {{ settings.site_name }} servers.</span>
+      </div>
+    </article>
+  </div>
+
+  <div class="receipt-actions no-print">
+    <a class="btn btn-primary" href="{{ url_for('checkout.payment_receipt', order_no=order.order_no) }}">View receipt</a>
+    <a class="btn btn-ghost" href="{{ url_for('checkout.order_detail', order_no=order.order_no) }}">Track order</a>
+    <a class="btn btn-ghost" href="{{ url_for('catalog.shop') }}">Continue shopping</a>
+  </div>
+</div>
+{% endblock %}
