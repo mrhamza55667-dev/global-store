@@ -94,8 +94,26 @@ def mobiles():
     from phone_catalog import PHONE_BRANDS
     brand_filter = (request.args.get("brand") or "").strip().lower()
     brands = [b for b in PHONE_BRANDS if not brand_filter or b["slug"] == brand_filter]
+    phone_terms = ("apple", "iphone", "samsung", "xiaomi", "redmi", "poco",
+                   "vivo", "iqoo", "oppo", "oneplus", "google", "pixel",
+                   "realme", "motorola", "honor", "huawei", "infinix",
+                   "tecno", "nothing", "sony", "nokia", "zte", "nubia", "itel")
+    clauses = " OR ".join(["lower(coalesce(p.brand,'')) LIKE ?",
+                           "lower(p.name) LIKE ?"])
+    args = []
+    for term in phone_terms:
+        args.extend((f"%{term}%", f"%{term}%"))
+    phone_where = " OR ".join(["lower(coalesce(p.brand,'')) LIKE ?",
+                               "lower(p.name) LIKE ?"])
+    phone_products = [product_card(row) for row in query(
+        """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
+                        ORDER BY i.sort,i.id LIMIT 1) AS image
+           FROM products p WHERE p.is_active=1 AND (""" + phone_where + """)
+           ORDER BY p.featured DESC, p.rating_avg DESC, p.id DESC LIMIT 48""",
+        tuple(args))]
     return render_template("mobiles.html", settings=all_settings(), phone_brands=brands,
-                           all_phone_brands=PHONE_BRANDS, selected_brand=brand_filter)
+                           all_phone_brands=PHONE_BRANDS, selected_brand=brand_filter,
+                           phone_products=phone_products)
 
 
 @bp.route("/")
