@@ -23,11 +23,15 @@
   'girls-women':'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1500&q=85',
   'kids-babies':'https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=1500&q=85',
   'jewellery':'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1500&q=85',
-  'electronics-hub':'https://images.unsplash.com/photo-149 devices?auto=format&fit=crop&w=1500&q=85',
+  'electronics-hub':'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1500&q=85',
   'home-kitchen':'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1500&q=85',
   'sports-fitness-hub':'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1500&q=85',
-  'beauty-health':'https://images.unsplash.com/photo-160
-  } %}
+  'beauty-health':'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1500&q=85',
+  'groceries-food-hub':'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1500&q=85',
+  'bags-travel':'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1500&q=85',
+  'automotive-hub':'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1500&q=85',
+  'books-stationery':'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=1500&q=85'
+} %}
 {% set photo_key = parent_cat.slug if parent_cat else cat.slug %}
 <section class="container category-photo-hero" style="--category-photo:url('{{ category_photos.get(photo_key, 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1500&q=85') }}')">
   <div class="category-photo-overlay"></div>
