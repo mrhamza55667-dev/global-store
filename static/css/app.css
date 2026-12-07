@@ -1309,3 +1309,22 @@ input[type="checkbox"],input[type="radio"]{max-width:none}
 .fashion-feature-cta span{color:var(--accent);font-size:18px}
 .cat-view-all{font-weight:700!important;color:var(--accent)!important;margin-top:4px}
 @media(max-width:680px){.cat-feature-grid{grid-template-columns:1fr;gap:14px}.fashion-feature-image{height:245px;padding:22px}.fashion-feature-bottom{padding:15px}}
+
+
+/* Lightweight 3D depth for product cards and product photography */
+.grid-products .product-card,.grid-products .product-tile,.fashion-feature{
+  transform-style:preserve-3d;perspective:1000px;
+  transition:transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .32s ease;
+}
+.grid-products .product-card:hover,.grid-products .product-tile:hover{
+  transform:translateY(-7px) rotateX(1.2deg) rotateY(-1.2deg);
+  box-shadow:0 22px 44px rgba(16,29,48,.16);
+}
+.grid-products .product-card img,.grid-products .product-tile img{transition:transform .45s ease}
+.grid-products .product-card:hover img,.grid-products .product-tile:hover img{transform:scale(1.045) translateZ(12px)}
+.fashion-feature{transform:perspective(1000px) rotateX(0deg)}
+.fashion-feature:hover{transform:perspective(1000px) translateY(-6px) rotateX(1deg) rotateY(-1deg)}
+.pdp-main{perspective:1100px}
+.pdp-main img{transition:transform .4s ease,filter .4s ease;transform:translateZ(0)}
+.pdp-main img:hover{transform:perspective(1100px) rotateY(-3deg) rotateX(2deg) scale(1.015);filter:drop-shadow(0 18px 22px rgba(12,24,40,.16))}
+@media(prefers-reduced-motion:reduce){.grid-products .product-card,.grid-products .product-tile,.fashion-feature,.grid-products img,.pdp-main img{transition:none!important;transform:none!important}}
