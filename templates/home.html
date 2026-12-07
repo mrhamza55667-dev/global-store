@@ -186,7 +186,7 @@
     <div><span class="eyebrow">Popular right now</span><h2>Top ranking</h2><p>Popular items from the current catalogue.</p></div>
     <a class="link-arrow" href="{{ url_for('catalog.shop', sort='popular') }}">Discover rankings {{ ui.icon('chev',16) }}</a>
   </div>
-  <div class="ranking-chips"><a href="{{ url_for('catalog.shop', slug='girls-women') }}">Fashion</a><a href="{{ url_for('catalog.shop', slug='jewellery') }}">Jewellery</a><a href="{{ url_for('catalog.shop', slug='electronics') }}">Electronics</a><a href="{{ url_for('catalog.shop', slug='shoes') }}">Shoes</a></div>
+  <div class="ranking-chips"><a href="{{ url_for('catalog.shop', slug='girls-women') }}">Fashion</a><a href="{{ url_for('catalog.shop', slug='jewellery') }}">Jewellery</a><a href="{{ url_for('catalog.shop', slug='electronics-hub') }}">Electronics</a><a href="{{ url_for('catalog.shop', slug='shoes') }}">Shoes</a></div>
   <div class="grid-products">
     {% for p in trending[:8] %}{{ ui.product_card(p) }}{% endfor %}
   </div>
@@ -195,10 +195,6 @@
   <div class="section-head"><div><span class="eyebrow">Picked for discovery</span><h2>Fresh finds for you</h2></div><a class="link-arrow" href="{{ url_for('catalog.shop', sort='newest') }}">See new arrivals {{ ui.icon('chev',16) }}</a></div>
 </section>
 <section class="section container">
-  <div class="section-head">
-    <div><span class="eyebrow">Popular right now</span><h2>{{ t('trending') }}</h2></div>
-    <a class="link-arrow" href="{{ url_for('catalog.shop', sort='popular') }}">See more {{ ui.icon('chev',16) }}</a>
-  </div>
   <div class="grid-products">
     {% for p in trending %}{{ ui.product_card(p) }}{% endfor %}
   </div>
