@@ -102,6 +102,9 @@ SUBCATEGORIES = [
     ("girls-women", "women-shalwar-kameez-suits", "Shalwar Kameez & Suits",
      "Stitched and unstitched South Asian suits.", 105,
      ("Embroidered Three-Piece Suit", 6999)),
+    ("girls-women", "women-swimwear", "Swimwear",
+     "Bikinis, swimsuits and beachwear.", 106,
+     ("Classic One-Piece Swimsuit", 4999)),
     ("girls-women", "women-abayas-hijabs", "Abayas & Hijabs",
      "Modest abayas, hijabs and coverings.", 106,
      ("Open-Front Abaya", 5499)),
@@ -209,6 +212,26 @@ def ensure_apparel(db):
             (slug, name, parent_id, parent_id, description, sort))
     db.execute("CREATE INDEX IF NOT EXISTS idx_categories_parent "
                "ON categories(parent_category_id)")
+
+    # Repair legacy misclassified swimwear already sitting in the salwar/suit
+    # category. Only unmistakable swimwear terms are moved; all other products
+    # and their prices, stock, images, orders and identifiers remain untouched.
+    swim = db.execute("SELECT id FROM categories WHERE slug='women-swimwear'").fetchone()
+    salwar = db.execute("SELECT id FROM categories WHERE slug='women-shalwar-kameez-suits'").fetchone()
+    if swim and salwar:
+        db.execute(
+            """UPDATE products SET category_id=?
+               WHERE category_id=? AND (
+                 lower(coalesce(name,'')) LIKE '%bikini%' OR
+                 lower(coalesce(name,'')) LIKE '%swimwear%' OR
+                 lower(coalesce(name,'')) LIKE '%swimsuit%' OR
+                 lower(coalesce(name,'')) LIKE '%bathing suit%' OR
+                 lower(coalesce(description,'')) LIKE '%bikini%' OR
+                 lower(coalesce(description,'')) LIKE '%swimwear%' OR
+                 lower(coalesce(description,'')) LIKE '%swimsuit%' OR
+                 lower(coalesce(description,'')) LIKE '%bathing suit%'
+               )""",
+            (swim["id"], salwar["id"]))
     return True
 
 
@@ -278,6 +301,9 @@ def _norm(text):
 
 # Ordered rules: (compiled pattern, men slug, women slug). First match wins.
 _RULES = [
+    # Swimwear must be classified before generic "suit" / clothing rules.
+    (re.compile(r"\b(swimwear|swimsuit|swim suit|bikini|bikinis|bathing suit|rash guard|boardshorts?)\b"),
+     "women-swimwear", "women-swimwear"),
     (re.compile(r"\b(shalwar|salwar|kameez|kurti|stitched suit|unstitched suit)\b"),
      "men-shalwar-kameez", "women-shalwar-kameez-suits"),
     (re.compile(r"\bkurta\b"), "men-kurta", "women-shalwar-kameez-suits"),
