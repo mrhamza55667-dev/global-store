@@ -89,6 +89,15 @@ def option_facets(where_sql, args, kind):
             ORDER BY po.value LIMIT 24""", (kind_key, *args))
 
 
+@bp.route("/mobiles")
+def mobiles():
+    from phone_catalog import PHONE_BRANDS
+    brand_filter = (request.args.get("brand") or "").strip().lower()
+    brands = [b for b in PHONE_BRANDS if not brand_filter or b["slug"] == brand_filter]
+    return render_template("mobiles.html", settings=all_settings(), phone_brands=brands,
+                           all_phone_brands=PHONE_BRANDS, selected_brand=brand_filter)
+
+
 @bp.route("/")
 def home():
     settings = all_settings()
