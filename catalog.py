@@ -347,11 +347,10 @@ def add_review(slug):
 
 @bp.route("/currency", methods=["POST"])
 def set_currency():
-    code = request.form.get("currency")
-    if code and get_currency(code):
-        session["currency"] = code
-        if g.user:
-            execute("UPDATE users SET currency=? WHERE id=?", (code, g.user["id"]))
+    # GLOBAL STORE is configured as a USD-only international storefront.
+    session["currency"] = "USD"
+    if g.user:
+        execute("UPDATE users SET currency='USD' WHERE id=?", (g.user["id"],))
     return redirect(request.referrer or url_for("catalog.home"))
 
 
