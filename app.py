@@ -256,6 +256,59 @@ def seed_south_asian_cultural_catalog(db):
             for opt_sort,value in enumerate(values):
                 db.execute("INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind) VALUES(?,?,?,?,?)",
                            (pid,opt_name,value,opt_sort,kind))
+
+    # 5,000 draft catalogue entries; hidden until supplier data is verified.
+    if not query("SELECT id FROM products WHERE sku='GS-DRAFT-00001'", one=True):
+        draft_sets = [
+            ("Girls / Women",1000,["Pakistani Lawn 3-Piece Suit","Embroidered Chiffon Suit","Indian Banarasi Saree","Printed Cotton Saree","Lehenga Choli Set","Anarkali Suit","Bangladeshi Jamdani-Style Saree","Kashmiri Embroidered Shawl","Abaya with Hijab","Women's Kurta Trouser Set","Bridal Formal Dress","Casual Co-ord Set"],"girls-women"),
+            ("Boys / Men",750,["Pakistani Kurta Shalwar","Cotton Kurta Pajama","Indian Sherwani","Embroidered Waistcoat","Bangladeshi Panjabi","Nehru Jacket","Men's Casual Shirt","Men's Jeans","Men's Sneakers","Traditional Sandals"],"boys-men"),
+            ("Kids / Babies",650,["Kids' Kurta Pajama Set","Girls' Festive Lehenga","Boys' Waistcoat Kurta Set","Baby Cotton Romper","Baby Festive Outfit","Kids' Shalwar Kameez","Kids' T-Shirt","Kids' Party Dress","Kids' Sneakers","Kids' Pajama Set"],"kids-babies"),
+            ("Jewellery",650,["Kundan Necklace Set","Gold-Tone Jhumka Earrings","Bridal Choker Set","Traditional Bangles Set","Polki-Style Earrings","Pearl Pendant Necklace","Silver-Tone Anklets","Maang Tikka","Men's Bracelet","Kids' Hair Accessory Set"],"jewellery"),
+            ("Electronics",350,["Wireless Earbuds","USB-C Charger","Power Bank","Smart Watch","Bluetooth Speaker","Phone Case","Screen Protector","USB-C Cable"],"electronics"),
+            ("Home & Kitchen",350,["Cotton Bedsheet Set","Decorative Cushion Covers","Cookware Set","Steel Water Bottle","Storage Organizer","Table Runner","Kitchen Utensil Set"],"home"),
+            ("Sports & Fitness",250,["Yoga Mat","Resistance Bands Set","Sports Water Bottle","Running T-Shirt","Gym Gloves","Skipping Rope"],"sports"),
+            ("Beauty & Health",250,["Makeup Brush Set","Cosmetic Organizer","Hair Styling Brush","Nail Care Kit","Makeup Pouch","Skincare Headband Set"],"beauty"),
+            ("Groceries & Food",200,["Basmati Rice Pack","Mixed Spices Gift Box","Dried Dates Pack","Tea Gift Box","Lentils Variety Pack"],"groceries"),
+            ("Bags & Travel",250,["Embroidered Clutch","Everyday Tote Bag","Travel Duffel Bag","Laptop Backpack","Crossbody Bag","Kids' School Backpack"],"luggage"),
+            ("Automotive",150,["Car Phone Holder","Car Organizer","Microfiber Cleaning Cloth Set","Seat Back Organizer","Tyre Pressure Gauge"],"automotive"),
+            ("Books & Stationery",150,["Premium Notebook Set","School Stationery Kit","Calligraphy Pen Set","Art Sketchbook","Planner Journal"],"books"),
+        ]
+        colors = ["Black","White","Navy","Maroon","Emerald","Ivory","Beige","Rose Pink","Mustard","Teal","Burgundy","Sky Blue"]
+        origins = ["Pakistan-inspired","India-inspired","Bangladesh-inspired","South Asian contemporary","Global everyday"]
+        materials = ["Cotton","Lawn-style cotton","Chiffon-style fabric","Silk-blend look","Georgette-style fabric","Polyester blend","Denim","Imitation alloy","Stainless steel","Supplier to confirm"]
+        draft_no = 0
+        for department, count, names, cat_slug in draft_sets:
+            cat = query("SELECT id FROM categories WHERE slug=?", (cat_slug,), one=True)
+            if not cat:
+                continue
+            for n in range(count):
+                draft_no += 1
+                base_name = names[n % len(names)]
+                product_name = base_name if n < len(names) else f"{base_name} - Style {n+1:03d}"
+                sku = f"GS-DRAFT-{draft_no:05d}"
+                slug = f"draft-{draft_no:05d}-" + "-".join(base_name.lower().replace("&","and").split())
+                details = {
+                    "Department": department,
+                    "Cultural style direction": origins[(draft_no-1) % len(origins)],
+                    "Suggested color": colors[(draft_no*3) % len(colors)],
+                    "Material (verify)": materials[(draft_no-1) % len(materials)],
+                    "Source plan": "AI/sample concept" if draft_no <= 2500 else "Supplier sourcing slot",
+                    "Image status": "Image required; use original or supplier-authorized image",
+                    "Price status": "Price not verified",
+                    "Stock status": "Stock not verified",
+                    "Publication status": "Draft only - do not sell until verified"
+                }
+                description = (f"{product_name}. Catalogue draft for {department}. "
+                               "Confirm specifications, material, measurements, supplier, "
+                               "price and stock before publication.")
+                db.execute("""INSERT OR IGNORE INTO products
+                    (slug,name,brand,category_id,description,specs,base_price_cents,currency,
+                     stock,sku,featured,is_active,source,source_id,delivery_min_days,delivery_max_days)
+                    VALUES(?,?,?,?,?,?,0,'USD',0,?,0,0,'catalogue_draft',?,3,7)""",
+                    (slug,product_name,"Global Store Draft",cat["id"],description,
+                     json.dumps(details,ensure_ascii=False),sku,sku))
+        db.commit()
+
     db.commit()
 
 
