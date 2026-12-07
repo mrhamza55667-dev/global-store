@@ -1349,3 +1349,7 @@ input[type="checkbox"],input[type="radio"]{max-width:none}
   .simple-category>summary{padding:16px 2px;font-size:15px}
   .simple-category-children{padding-left:10px}
 }
+
+.sale-offer-brand{display:inline-flex;align-items:center;gap:9px;margin:0 0 12px;padding:7px 13px 7px 7px;border:1px solid rgba(255,176,32,.55);border-radius:999px;background:rgba(255,255,255,.07);box-shadow:0 5px 18px rgba(0,0,0,.16)}
+.sale-offer-brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#FFC34D,#FF8500);color:#211300;font-size:24px;font-weight:900;line-height:1}
+.sale-offer-brand-text{font-size:10px;line-height:1.05;letter-spacing:.16em;font-weight:900;color:#FFC34D}
