@@ -138,6 +138,24 @@
   </div>
 </section>
 {% if featured %}
+<section class="section container deal-section" id="flash-picks">
+  <div class="deal-heading">
+    <div><span class="eyebrow"><span class="deal-live-dot"></span>GLOBAL STORE DEAL ZONE</span><h2>Flash picks <span class="deal-spark">✦</span></h2><p>Explore handpicked products and current catalogue prices.</p></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', sort='popular') }}">Shop all deals {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="deal-ribbon"><span>✦ DAILY DISCOVERIES</span><span>✦ FASHION &amp; LIFESTYLE</span><span>✦ TECH &amp; HOME</span><span>✦ NEW FINDS</span></div>
+  <div class="grid-products deal-product-grid">
+    {% for p in featured[:8] %}{{ ui.product_card(p, priority=loop.index <= 4) }}{% endfor %}
+  </div>
+</section>
+<section class="section container bundle-zone">
+  <div class="bundle-copy"><span class="eyebrow">STYLE IT YOUR WAY</span><h2>Build your own bundle</h2><p>Mix fashion, jewellery, shoes and everyday essentials. Explore matching collections and choose your favourites.</p><a class="btn btn-primary" href="{{ url_for('catalog.shop') }}">Explore all products {{ ui.icon('chev',16) }}</a></div>
+  <div class="bundle-tiles">
+    <a href="{{ url_for('catalog.shop', slug='girls-women') }}"><img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80" alt="South Asian women's fashion" loading="lazy"><b>Women’s style</b></a>
+    <a href="{{ url_for('catalog.shop', slug='jewellery') }}"><img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=600&q=80" alt="Jewellery collection" loading="lazy"><b>Jewellery</b></a>
+    <a href="{{ url_for('catalog.shop', slug='shoes') }}"><img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=600&q=80" alt="Shoes collection" loading="lazy"><b>Footwear</b></a>
+  </div>
+</section>
 <section class="section container">
   <div class="section-head">
     <div><span class="eyebrow">Handpicked</span><h2>Featured this week</h2></div>
@@ -163,6 +181,19 @@
 </section>
 
 {% if trending %}
+<section class="section container ranking-zone">
+  <div class="section-head">
+    <div><span class="eyebrow">Popular right now</span><h2>Top ranking</h2><p>Popular items from the current catalogue.</p></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', sort='popular') }}">Discover rankings {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="ranking-chips"><a href="{{ url_for('catalog.shop', slug='girls-women') }}">Fashion</a><a href="{{ url_for('catalog.shop', slug='jewellery') }}">Jewellery</a><a href="{{ url_for('catalog.shop', slug='electronics') }}">Electronics</a><a href="{{ url_for('catalog.shop', slug='shoes') }}">Shoes</a></div>
+  <div class="grid-products">
+    {% for p in trending[:8] %}{{ ui.product_card(p) }}{% endfor %}
+  </div>
+</section>
+<section class="section container for-you-zone">
+  <div class="section-head"><div><span class="eyebrow">Picked for discovery</span><h2>Fresh finds for you</h2></div><a class="link-arrow" href="{{ url_for('catalog.shop', sort='newest') }}">See new arrivals {{ ui.icon('chev',16) }}</a></div>
+</section>
 <section class="section container">
   <div class="section-head">
     <div><span class="eyebrow">Popular right now</span><h2>{{ t('trending') }}</h2></div>
