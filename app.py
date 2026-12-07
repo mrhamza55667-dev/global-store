@@ -120,6 +120,11 @@ def ensure_defaults(app):
                                parent_category_id,parent_id) VALUES(?,?,?,?,?,?)""",
                            (slug, name, icon, sort, pid, pid))
         ensure_taxonomy(db)
+        # Add cultural catalogue records only; never modify storefront templates or styling.
+        try:
+            seed_south_asian_cultural_catalog(db)
+        except Exception:
+            app.logger.exception('South Asian catalogue seed skipped; storefront startup continues')
         # currencies
         for code, name, sym, rate, decimals in CURRENCY_SEED:
             if not query("SELECT code FROM currencies WHERE code=?", (code,), one=True):
