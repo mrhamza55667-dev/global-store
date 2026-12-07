@@ -13,11 +13,7 @@
       <span class="eyebrow"><span class="dot-live"></span>Discover products across 12 shopping categories</span>
       <h1 class="hero-title">Find your next<br><span class="grad">favorite things.</span></h1>
       <p class="hero-sub">Explore fashion, electronics, jewellery, home essentials, beauty and everyday products in one convenient store.</p>
-      <form class="hero-search" action="{{ url_for('catalog.search') }}" role="search">
-        <span>{{ ui.icon('search', 20) }}</span>
-        <input type="search" name="q" placeholder="Search products, brands and categories…" aria-label="Search">
-        <button class="btn btn-primary" type="submit">Search</button>
-      </form>
+      <div class="hero-promise"><span>✦ Curated collections</span><span>✦ New arrivals</span><span>✦ Shop with confidence</span></div>
       <div class="hero-tags">
         <a href="{{ url_for('catalog.shop', slug='computers') }}">Mechanical keyboards</a>
         <a href="{{ url_for('catalog.shop', slug='watches') }}">Watches</a>
@@ -29,15 +25,12 @@
       <div class="hero-card hc-1">{{ ui.icon('truck', 22) }}<b>Free shipping</b><span>over {{ usd_money(settings.free_shipping_over|int) }}</span></div>
       <div class="hero-card hc-2">{{ ui.icon('shield', 22) }}<b>Secure pay</b><span>Stripe · PayPal</span></div>
       <div class="hero-card hc-3">{{ ui.icon('globe', 22) }}<b>190+ countries</b><span>local currencies</span></div>
-      <div class="hero-plate">
-        {% if featured %}
-        {% set hero_img = featured[0].image or '/static/img/placeholder.svg' %}
-        <img src="{{ img_url(hero_img, 480) }}"
-             srcset="{{ img_srcset(hero_img, (360, 480, 720)) }}"
-             sizes="360px" alt="{{ featured[0].name }}" width="360" height="360"
-             fetchpriority="high" decoding="async"
-             onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
-        {% endif %}
+      <div class="hero-plate hero-showcase">
+        <div class="hero-slide hero-slide-one"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1100&q=85" alt="Premium wristwatch collection" width="560" height="560" fetchpriority="high"></div>
+        <div class="hero-slide hero-slide-two"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1100&q=85" alt="Featured sneakers" width="560" height="560" loading="lazy"></div>
+        <div class="hero-slide hero-slide-three"><img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1100&q=85" alt="Camera and electronics" width="560" height="560" loading="lazy"></div>
+        <div class="hero-showcase-caption"><span>GLOBAL STORE EDIT</span><b>Discover something exceptional</b></div>
+        <span class="hero-showcase-glow"></span>
       </div>
     </div>
   </div>
