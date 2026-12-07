@@ -57,6 +57,7 @@
 
       <nav class="nav-links" aria-label="Main">
         <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
+        <a href="{{ url_for('catalog.mobiles') }}">Mobile Phones</a>
         <div class="nav-drop">
           <button class="nav-drop-btn">{{ t('categories') }} {{ ui.icon('chev',16) }}</button>
           <div class="megamenu">
@@ -125,6 +126,7 @@
       <button class="icon-btn" id="menuClose" aria-label="Close">{{ ui.icon('x') }}</button>
     </div>
     <a href="{{ url_for('catalog.home') }}">{{ t('home') }}</a>
+    <a href="{{ url_for('catalog.mobiles') }}">Mobile Phones</a>
     <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
     {% for c in nav_categories %}
       <details class="mobile-cat">
@@ -202,6 +204,7 @@
       <div>
         <h4>Shop</h4>
         <a href="{{ url_for('catalog.shop') }}">All products</a>
+        <a href="{{ url_for('catalog.mobiles') }}">Mobile phones</a>
         <a href="{{ url_for('catalog.shop', slug='electronics-hub') }}">Electronics</a>
         <a href="{{ url_for('catalog.shop', slug='boys-men') }}">Boys / Men</a>
         <a href="{{ url_for('catalog.shop', slug='beauty-health') }}">Beauty &amp; Health</a>
