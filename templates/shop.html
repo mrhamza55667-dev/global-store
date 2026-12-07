@@ -17,6 +17,24 @@
   <p class="shop-sub">{{ pg.total }} {{ 'product' if pg.total == 1 else 'products' }}{% if q %} for “{{ q }}”{% endif %}</p>
 </div>
 
+{% if cat %}
+{% set category_photos = {
+  'boys-men':'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=1500&q=85',
+  'girls-women':'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1500&q=85',
+  'kids-babies':'https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=1500&q=85',
+  'jewellery':'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1500&q=85',
+  'electronics-hub':'https://images.unsplash.com/photo-149 devices?auto=format&fit=crop&w=1500&q=85',
+  'home-kitchen':'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1500&q=85',
+  'sports-fitness-hub':'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1500&q=85',
+  'beauty-health':'https://images.unsplash.com/photo-160
+  } %}
+{% set photo_key = parent_cat.slug if parent_cat else cat.slug %}
+<section class="container category-photo-hero" style="--category-photo:url('{{ category_photos.get(photo_key, 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1500&q=85') }}')">
+  <div class="category-photo-overlay"></div>
+  <div class="category-photo-copy"><span>GLOBAL STORE COLLECTION</span><h2>{{ cat.name }}</h2><p>Explore the collection and discover products selected for everyday living.</p></div>
+</section>
+{% endif %}
+
 {% if cat and crumbs|length == 1 and sub_cats %}
 <div class="container subcat-band">
   <span class="eyebrow">Browse {{ cat.name }}</span>
