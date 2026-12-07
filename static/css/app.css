@@ -1477,3 +1477,34 @@ input[type="checkbox"],input[type="radio"]{max-width:none}
  .grid-products{gap:9px}
 }
 @media(prefers-reduced-motion:reduce){.hero-slide,.hero-slide img{animation:none!important}.hero-slide-one{opacity:1}.hero-slide-two,.hero-slide-three{display:none}}
+
+
+/* GLOBAL STORE — continuous image motion and premium motion details */
+.pcard-media{overflow:hidden;position:relative}
+.pcard-media img,.product-gallery img,.product-image img,.gallery-main img,.gallery-thumb img,.category-card img,.promo img{
+  transform-origin:center;
+  animation:gsImageDrift 13s ease-in-out infinite alternate;
+  will-change:transform;
+}
+.pcard:nth-child(3n+2) .pcard-media img{animation-duration:15s;animation-delay:-4s}
+.pcard:nth-child(3n) .pcard-media img{animation-duration:17s;animation-delay:-8s}
+.pcard-media:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.18) 46%,transparent 64%);transform:translateX(-130%);animation:gsImageShine 8s ease-in-out infinite}
+.hero-showcase{box-shadow:0 30px 80px rgba(0,0,0,.32),0 0 0 1px rgba(255,191,91,.25)}
+.hero-showcase-caption{animation:gsCaptionFloat 5s ease-in-out infinite}
+.hero-card{animation:gsCardFloat 5.5s ease-in-out infinite}
+.hc-2{animation-delay:-1.8s}.hc-3{animation-delay:-3.4s}
+.sale-banner{background-size:140% 140%;animation:gsBannerGlow 14s ease-in-out infinite alternate}
+.promo{overflow:hidden;position:relative}
+.promo:after{content:"";position:absolute;inset:-40% auto -40% -45%;width:28%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);animation:gsPromoShine 9s ease-in-out infinite;pointer-events:none}
+@keyframes gsImageDrift{0%{transform:scale(1) translate3d(-.5%,0,0)}100%{transform:scale(1.075) translate3d(.5%,-.6%,0)}}
+@keyframes gsImageShine{0%,58%{transform:translateX(-130%)}82%,100%{transform:translateX(150%)}}
+@keyframes gsCaptionFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes gsCardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes gsBannerGlow{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+@keyframes gsPromoShine{0%,65%{left:-45%}100%{left:140%}}
+@media(hover:hover){
+ .pcard:hover .pcard-media img{animation-play-state:paused;transform:scale(1.1)}
+}
+@media(prefers-reduced-motion:reduce){
+ .pcard-media img,.product-gallery img,.product-image img,.gallery-main img,.gallery-thumb img,.category-card img,.promo img,.hero-showcase-caption,.hero-card,.sale-banner,.promo:after,.pcard-media:after{animation:none!important;will-change:auto}
+}
