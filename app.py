@@ -238,7 +238,7 @@ def seed_south_asian_cultural_catalog(db):
         if query("SELECT id FROM products WHERE sku=?",(sku,),one=True):
             continue
         cid=cat_ids[cat_slug]
-        pid=db.execute("""INSERT INTO products(slug,name,brand,category_id,description,specs,
+        pid=execute("""INSERT INTO products(slug,name,brand,category_id,description,specs,
                     base_price_cents,currency,stock,sku,featured,is_active,source,source_id,
                     delivery_min_days,delivery_max_days)
                     VALUES(?,?,?,?,?,?,?,?,?,?,?,1,'sample',?,7,18)""",
