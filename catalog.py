@@ -98,13 +98,13 @@ def mobiles():
                    "vivo", "iqoo", "oppo", "oneplus", "google", "pixel",
                    "realme", "motorola", "honor", "huawei", "infinix",
                    "tecno", "nothing", "sony", "nokia", "zte", "nubia", "itel")
-    clauses = " OR ".join(["lower(coalesce(p.brand,'')) LIKE ?",
-                           "lower(p.name) LIKE ?"])
-    args = []
-    for term in phone_terms:
-        args.extend((f"%{term}%", f"%{term}%"))
-    phone_where = " OR ".join(["lower(coalesce(p.brand,'')) LIKE ?",
-                               "lower(p.name) LIKE ?"])
+    # Two bound search terms per brand token; keep SQL placeholders aligned
+    # with the parameter list so this route works on both SQLite and Turso.
+    phone_where = " OR ".join(
+        "(lower(coalesce(p.brand,'')) LIKE ? OR lower(p.name) LIKE ?)"
+        for _ in phone_terms
+    )
+    args = [pattern for term in phone_terms for pattern in (f"%{term}%", f"%{term}%")]
     phone_products = [product_card(row) for row in query(
         """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
                         ORDER BY i.sort,i.id LIMIT 1) AS image
