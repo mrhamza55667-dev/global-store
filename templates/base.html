@@ -27,11 +27,11 @@
       <span>✦ Convenient cart and checkout</span>
       <span>✦ Product information and shopping support</span>
       <span>✦ Discover something you love</span>
-      <span>✦ Free worldwide shipping over {{ usd_money(settings.free_shipping_over|int) }}</span>
-      <span>✦ Real supplier catalogue — genuine brands &amp; photos</span>
-      <span>✦ Secure checkout with Stripe &amp; PayPal</span>
-      <span>✦ 30-day returns</span>
-      <span>✦ Ships to 190+ countries</span>
+      <span>✦ Browse products across 12 shopping categories</span>
+      <span>✦ Product details shown on each listing</span>
+      <span>✦ Payment options shown during checkout</span>
+      <span>✦ Review the returns policy before ordering</span>
+      <span>✦ Explore fashion, electronics, home and more</span>
     </div>
   </div>
   {% if sale.enabled %}
@@ -189,10 +189,7 @@
           <span class="brand-mark">G</span><span class="brand-word">GLOBAL<em>STORE</em></span>
         </a>
         <p>{{ settings.tagline }}</p>
-        <div class="pay-badges" aria-label="Accepted payments">
-          <span class="pay-badge">VISA</span><span class="pay-badge">MC</span>
-          <span class="pay-badge">Stripe</span><span class="pay-badge">PayPal</span>
-        </div>
+        <p class="footer-payment-note">Available payment methods are displayed securely at checkout.</p>
       </div>
       <div>
         <h4>Shop</h4>
