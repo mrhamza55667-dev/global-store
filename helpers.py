@@ -16,7 +16,7 @@ from db import execute, get_db, query
 # Money / currency
 # --------------------------------------------------------------------------- #
 def get_currencies():
-    return query("SELECT * FROM currencies WHERE active=1 ORDER BY code")
+    return query("SELECT * FROM currencies WHERE active=1 AND code='USD' ORDER BY code")
 
 
 def get_currency(code):
@@ -49,7 +49,7 @@ def convert_cents(amount, from_cur, to_cur):
 
 
 def display_currency():
-    return session.get("currency") or current_app.config["DEFAULT_CURRENCY"]
+    return "USD"
 
 
 def money(amount, currency=None):
