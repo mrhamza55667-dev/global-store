@@ -246,16 +246,22 @@ def seed_south_asian_cultural_catalog(db):
               "Audience":group,"Product details":specs,"Listing status":"Illustrative sample listing; confirm supplier, fabric and exact measurements before sale."}),
               price*100,currency,stock,sku,1 if index<=6 else 0,sku))
         image_url="https://images.unsplash.com/"+image_id+"?auto=format&fit=crop&w=1000&q=82"
+        # Keep one verified image per illustrative sample item. Repeating the
+        # same URL as both primary and detail photos makes the gallery look duplicated.
         db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
                    (pid,image_url,name+" product photo"))
-        db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,1)",
-                   (pid,image_url,name+" detail photo"))
         for opt_name,values,kind in [
             ("Size",["S","M","L","XL"] if group in ("Women","Men") else ["2-3Y","4-5Y","6-7Y"],"size"),
             ("Color",["Maroon","Emerald","Navy","Ivory"],"color")]:
             for opt_sort,value in enumerate(values):
                 db.execute("INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind) VALUES(?,?,?,?,?)",
                            (pid,opt_name,value,opt_sort,kind))
+
+    # These illustrative SAS starter records reused a small set of stock
+    # photos across unrelated products. Hide them until each item has its own
+    # supplier-authorized photo, verified price and real stock.
+    db.execute("""UPDATE products SET is_active=0
+                  WHERE sku LIKE 'SAS-%' AND source='sample'""")
 
     # 5,000 draft catalogue entries; hidden until supplier data is verified.
     if not query("SELECT id FROM products WHERE sku='GS-DRAFT-00001'", one=True):
