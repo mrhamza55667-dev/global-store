@@ -241,6 +241,25 @@
 </section>
 {% endif %}
 
+<section class="section container marketplace-feed" id="all-products">
+  <div class="section-head">
+    <div><span class="eyebrow">GLOBAL STORE marketplace</span><h2>Discover products from every category</h2><p>Fashion, jewellery, shoes, electronics, home, beauty and more — all in one feed.</p></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop') }}">View all {{ total_products }} products {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="marketplace-filterbar" aria-label="Browse product categories">
+    <a class="active" href="{{ url_for('catalog.shop') }}">All</a>
+    {% for c in categories %}<a href="{{ url_for('catalog.shop', slug=c.slug) }}">{{ c.name }}</a>{% endfor %}
+  </div>
+  {% if all_products %}
+  <div class="grid-products marketplace-product-grid">
+    {% for p in all_products %}{{ ui.product_card(p, priority=loop.index <= 6) }}{% endfor %}
+  </div>
+  <div class="marketplace-more"><a class="btn btn-outline" href="{{ url_for('catalog.shop') }}">Explore the full catalogue {{ ui.icon('chev',16) }}</a></div>
+  {% else %}
+  <div class="empty-state"><h3>Products are being added</h3><p>Browse categories or check back as the catalogue is populated.</p><a class="btn btn-primary" href="{{ url_for('catalog.shop') }}">Browse categories</a></div>
+  {% endif %}
+</section>
+
 <section class="newsletter">
   <div class="container newsletter-inner">
     <div><h2>Join the world list</h2><p>Early access to drops, deals and new categories. No spam.</p></div>
