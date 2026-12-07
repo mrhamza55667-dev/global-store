@@ -101,7 +101,6 @@ CURRENCY_SEED = [
     ("INR", "Indian Rupee", "₹", 83.5, 2), ("JPY", "Japanese Yen", "¥", 157.0, 0),
     ("AED", "UAE Dirham", "د.إ", 3.67, 2), ("CAD", "Canadian Dollar", "C$", 1.37, 2),
     ("AUD", "Australian Dollar", "A$", 1.5, 2), ("CNY", "Chinese Yuan", "¥", 7.25, 2),
-    ("PKR", "Pakistani Rupee", "₨", 278.0, 2),
 ]
 
 
@@ -141,7 +140,6 @@ def ensure_defaults(app):
                 ("Canada", "CA", 799, 250, 3, 7),
                 ("United Kingdom", "GB", 899, 300, 3, 8),
                 ("Europe", "DE,FR,ES,IT,NL,BE,AT,IE,PT,SE,DK,FI,PL", 899, 300, 4, 10),
-                ("South Asia", "BD,IN,PK,LK,NP", 699, 150, 3, 9),
                 ("Middle East", "AE,SA,QA,KW,BH,OM", 1099, 350, 4, 10),
                 ("Asia Pacific", "JP,CN,KR,SG,MY,TH,ID,PH,VN,AU,NZ", 1299, 400, 5, 14),
             ]
@@ -151,6 +149,7 @@ def ensure_defaults(app):
                            (name, countries, base, per, mn, mx))
             db.execute("""INSERT INTO shipping_zones(name,countries,base_cents,per_item_cents,
                           min_days,max_days,active) VALUES('Rest of World','',1499,400,7,21,1)""")
+        db.execute("DELETE FROM shipping_zones WHERE name='South Asia'")
         # tax rates
         if not query("SELECT id FROM tax_rates LIMIT 1", one=True):
             for c, n, r in [("GB", "VAT", 20), ("DE", "VAT", 19), ("FR", "VAT", 20),
