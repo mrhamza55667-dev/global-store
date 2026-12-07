@@ -60,37 +60,36 @@ STORES = [
 ]
 
 # keyword -> category slug (checked against product_type, tags, title)
+# High-confidence rules run from most specific to broadest. These target
+# existing legacy subcategory slugs, which taxonomy.py nests under the 12 parents.
 CATEGORY_KEYWORDS = [
-    ("smartphones", ["smartphone", "iphone", "android phone", "mobile phone"]),
-    ("computers", ["keyboard", "laptop", "computer", "monitor", "mouse", "tablet", "desk mat", "keycap"]),
-    ("electronics", ["electronic", "audio", "speaker", "headphone", "earbud", "camera", "drone",
-                     "charger", "cable", "smart home", "gadget", "power bank", "gaming"]),
-    ("watches", ["watch", "timepiece"]),
-    ("jewelry", ["jewelry", "jewellery", "earring", "necklace", "ring", "bracelet", "pendant"]),
-    ("beauty", ["makeup", "cosmetic", "lipstick", "lip gloss", "foundation", "mascara", "eyeshadow",
-                "fragrance", "perfume", "blush", "highlighter"]),
-    ("skincare", ["skincare", "skin care", "moisturizer", "serum", "cleanser", "sunscreen",
-                  "balm", "toner", "exfoliant", "face mask", "retinol"]),
-    ("shoes", ["shoe", "sneaker", "boot", "sandal", "footwear", "loafer", "heel", "trainer"]),
-    ("womens-clothing", ["women", "womens", "women's", "dress", "skirt", "blouse"]),
-    ("mens-clothing", ["men", "mens", "men's", "shirt", "hoodie", "sweater", "jacket", "knit", "trouser"]),
-    ("fashion", ["apparel", "clothing", "fashion", "tee", "t-shirt", "activewear", "legging"]),
-    ("furniture", ["furniture", "chair", "sofa", "table", "bed", "desk", "stool", "dresser", "bench"]),
-    ("home-appliances", ["appliance", "blender", "vacuum", "kettle", "toaster", "coffee maker", "juicer"]),
-    ("home", ["bedding", "sheet", "towel", "throw", "pillow", "duvet", "cushion", "home decor", "blanket", "bathrobe"]),
-    ("toys", ["toy", "plush", "puzzle", "lego", "board game"]),
-    ("baby-products", ["baby", "infant", "nursery", "stroller", "monitor", "onesie", "toddler"]),
-    ("automotive", ["automotive", "car ", "vehicle", "motor", "tire", "engine"]),
-    ("sports", ["sport", "fitness", "yoga", "gym", "bike", "bicycle", "run", "training"]),
-    ("books", ["book", "novel", "journal"]),
+    ("baby-products", ["newborn", "infant", "baby", "toddler", "nursery", "onesie", "stroller"]),
+    ("toys", ["toy", "plush", "puzzle", "lego", "board game", "doll", "action figure"]),
+    ("smartphones", ["smartphone", "iphone", "android phone", "mobile phone", "phone case", "screen protector"]),
+    ("computers", ["keyboard", "laptop", "computer", "monitor", "mouse", "tablet", "keycap"]),
+    ("electronics", ["electronic", "speaker", "headphone", "earbud", "camera", "drone", "charger", "cable", "power bank", "gaming"]),
+    ("automotive", ["automotive", "car accessory", "car phone", "vehicle", "motorcycle", "tire", "tyre", "engine"]),
+    ("groceries", ["grocery", "snack", "food", "tea", "coffee", "chocolate", "sauce", "candy", "beverage", "rice", "spice", "lentil"]),
+    ("books", ["book", "novel", "textbook", "storybook"]),
+    ("office", ["office", "stationery", "notebook", "pen", "planner", "sketchbook"]),
     ("tools", ["tool", "drill", "wrench", "hammer", "screwdriver"]),
-    ("garden", ["garden", "plant", "patio", "outdoor", "seeds", "planter"]),
+    ("garden", ["garden", "plant", "patio", "seeds", "planter"]),
     ("pet-supplies", ["pet", "dog", "cat", "leash", "harness", "collar", "chew"]),
-    ("luggage", ["luggage", "backpack", "suitcase", "packing", "travel bag", "duffel", "carry-on"]),
-    ("groceries", ["grocery", "snack", "food", "tea", "coffee", "chocolate", "sauce", "candy", "beverage"]),
-    ("health", ["health", "supplement", "vitamin", "beard", "grooming", "protein"]),
-    ("office", ["office", "stationery", "notebook", "pen", "planner"]),
-    ("accessories", ["accessory", "hat", "bag", "wallet", "belt", "sunglasses", "scarf", "sock"]),
+    ("furniture", ["furniture", "chair", "sofa", "table", "bed frame", "stool", "dresser", "bench"]),
+    ("home-appliances", ["appliance", "blender", "vacuum", "kettle", "toaster", "coffee maker", "juicer"]),
+    ("home", ["bedding", "bedsheet", "sheet set", "towel", "throw", "pillow", "duvet", "cushion", "home decor", "blanket"]),
+    ("luggage", ["luggage", "backpack", "suitcase", "packing cube", "travel bag", "duffel", "carry-on"]),
+    ("jewelry", ["jewelry", "jewellery", "earring", "necklace", "ring", "bracelet", "pendant", "jhumka", "bangle"]),
+    ("watches", ["watch", "timepiece"]),
+    ("beauty", ["makeup", "cosmetic", "lipstick", "lip gloss", "foundation", "mascara", "eyeshadow", "fragrance", "perfume", "blush"]),
+    ("skincare", ["skincare", "skin care", "moisturizer", "moisturiser", "serum", "cleanser", "sunscreen", "toner"]),
+    ("health", ["health", "supplement", "vitamin", "beard oil", "grooming", "protein"]),
+    ("shoes", ["shoe", "sneaker", "boot", "sandal", "footwear", "loafer", "heel", "trainer"]),
+    ("womens-clothing", ["women's", "womens", "woman", "dress", "skirt", "blouse", "saree", "sari", "lehenga", "salwar", "shalwar", "kameez", "kurti", "abaya", "hijab", "bikini", "swimsuit"]),
+    ("mens-clothing", ["men's", "mens", "man", "sherwani", "kurta", "waistcoat"]),
+    ("fashion", ["apparel", "clothing", "fashion", "tee", "t-shirt", "activewear", "legging", "shirt", "hoodie", "sweater", "jacket", "trouser"]),
+    ("sports", ["sport", "fitness", "yoga", "gym", "bicycle", "training", "workout"]),
+    ("accessories", ["accessory", "hat", "wallet", "belt", "sunglasses", "scarf", "sock"]),
 ]
 
 
@@ -100,10 +99,14 @@ def slugify(text):
 
 
 def map_category(product_type, tags, title, default):
-    hay = " ".join([str(product_type or ""), " ".join(tags or []), str(title or "")]).lower()
+    # Product type and title carry more reliable signals than broad supplier tags.
+    fields = [str(product_type or ""), str(title or ""), " ".join(tags or [])]
+    hay = re.sub(r"\\s+", " ", " ".join(fields)).lower()
+    padded = " " + re.sub(r"[^a-z0-9]+", " ", hay).strip() + " "
     for slug, words in CATEGORY_KEYWORDS:
-        for w in words:
-            if w in hay:
+        for word in words:
+            needle = " " + re.sub(r"[^a-z0-9]+", " ", word).strip() + " "
+            if needle in padded:
                 return slug
     return default
 
