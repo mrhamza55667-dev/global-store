@@ -110,12 +110,20 @@ def home():
                         ORDER BY i.sort,i.id LIMIT 1) AS image
            FROM products p WHERE p.is_active=1
            ORDER BY p.created_at DESC, p.id DESC LIMIT 8""")]
+    # Mixed marketplace feed: show active products across every category.
+    all_products = [product_card(r, state=state) for r in query(
+        """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
+                        ORDER BY i.sort,i.id LIMIT 1) AS image
+           FROM products p JOIN categories c ON c.id=p.category_id
+           WHERE p.is_active=1
+           ORDER BY c.sort ASC, p.featured DESC, p.rating_avg DESC, p.id DESC
+           LIMIT 48""")]
     # parent counts include all descendant subcategories; child counts are direct
     counts = main_category_counts()
     total_products = query("SELECT COUNT(*) n FROM products WHERE is_active=1", one=True)["n"]
     return render_template("home.html", settings=settings, categories=cats,
                            featured=featured, trending=trending, newest=newest,
-                           counts=counts, total_products=total_products)
+                           all_products=all_products, counts=counts, total_products=total_products)
 
 
 @bp.route("/shop")
