@@ -120,6 +120,7 @@ def ensure_defaults(app):
                                parent_category_id,parent_id) VALUES(?,?,?,?,?,?)""",
                            (slug, name, icon, sort, pid, pid))
         ensure_taxonomy(db)
+        seed_south_asian_cultural_catalog(db)
         # currencies
         for code, name, sym, rate, decimals in CURRENCY_SEED:
             if not query("SELECT code FROM currencies WHERE code=?", (code,), one=True):
