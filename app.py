@@ -168,6 +168,92 @@ def ensure_defaults(app):
 # --------------------------------------------------------------------------- #
 # Factory
 # --------------------------------------------------------------------------- #
+
+def seed_south_asian_cultural_catalog(db):
+    """Add an idempotent starter collection of illustrative South Asian products."""
+    import json
+    parents = {
+        "women": query("SELECT id FROM categories WHERE slug='girls-women'", one=True),
+        "men": query("SELECT id FROM categories WHERE slug='boys-men'", one=True),
+        "kids": query("SELECT id FROM categories WHERE slug='kids-babies'", one=True),
+        "jewellery": query("SELECT id FROM categories WHERE slug='jewellery'", one=True),
+    }
+    if not all(parents.values()):
+        return
+    subcats = [
+        ("womens-ethnic-wear","Women's Ethnic Wear","women"),
+        ("sarees","Sarees","women"),("lehengas","Lehengas & Bridal","women"),
+        ("salwar-suits","Salwar Kameez & Suits","women"),
+        ("mens-ethnic-wear","Men's Ethnic Wear","men"),
+        ("kurta-pajama","Kurta Pajama","men"),("sherwanis","Sherwanis","men"),
+        ("mens-waistcoats","Waistcoats","men"),
+        ("kids-ethnic-wear","Kids' Ethnic Wear","kids"),
+        ("kids-festive-outfits","Kids' Festive Outfits","kids"),
+        ("baby-traditional-clothes","Baby Traditional Clothing","kids"),
+        ("south-asian-jewellery","South Asian Jewellery","jewellery"),
+        ("bridal-jewellery","Bridal Jewellery","jewellery"),
+    ]
+    cat_ids={}
+    for sort,(slug,name,parent_key) in enumerate(subcats,500):
+        parent_id=parents[parent_key]["id"]
+        row=query("SELECT id FROM categories WHERE slug=?",(slug,),one=True)
+        if row:
+            cid=row["id"]
+        else:
+            db.execute("""INSERT INTO categories(slug,name,parent_category_id,parent_id,icon,description,sort)
+                          VALUES(?,?,?,?,?,?,?)""",
+                       (slug,name,parent_id,parent_id,"gem" if parent_key=="jewellery" else "shirt",
+                        "South Asian traditional and contemporary collection.",sort))
+            cid=db.execute("SELECT id FROM categories WHERE slug=?",(slug,)).fetchone()["id"]
+        cat_ids[slug]=cid
+
+    products = [
+      ("womens-ethnic-wear","Banarasi Silk Saree","Heritage Loom","A richly patterned Banarasi-inspired saree with a woven-look border for weddings, celebrations and formal occasions. Pair with a blouse and traditional jewellery.","INR",7499,18,"Women","Silk-blend look; festive drape; blouse piece included","photo-1610030469983-98e550d6193c"),
+      ("sarees","Printed Cotton Saree","Desi Roots","Lightweight everyday cotton-style saree with a graceful printed pattern, designed for comfortable daytime wear and family gatherings.","INR",2499,25,"Women","Cotton-style fabric; breathable feel; 5.5 m saree","photo-1617627143750-d86bc21e42bb"),
+      ("lehengas","Embroidered Festive Lehenga","Riwaayat","A celebration-ready lehenga set with detailed embroidery-inspired embellishment, matching blouse and dupatta styling.","INR",8999,12,"Women","Three-piece set; embellished finish; festive occasion","photo-1610030469983-98e550d6193c"),
+      ("salwar-suits","Pakistani Lawn 3-Piece Suit","Satrangi Studio","A coordinated three-piece lawn-inspired suit with printed shirt, matching trousers and a light dupatta for warm-weather wear.","PKR",6850,30,"Women","3-piece set; lawn-style fabric; unstitched","photo-1617627143750-d86bc21e42bb"),
+      ("salwar-suits","Embroidered Chiffon Formal Suit","Noor Collection","Elegant chiffon-style formal suit with delicate embroidery-inspired detailing, suitable for dinners, Eid and special occasions.","PKR",12500,14,"Women","3-piece set; chiffon-style dupatta; formal wear","photo-1610030469983-98e550d6193c"),
+      ("womens-ethnic-wear","Kashmiri Embroidered Shawl","Kashmir Craft","A soft traditional-inspired shawl featuring intricate Kashmiri-style floral embroidery motifs for layering in cooler weather.","PKR",5200,20,"Women","Embroidered look; soft woven texture; generous wrap","photo-1617627143750-d86bc21e42bb"),
+      ("mens-ethnic-wear","Men's Classic Kurta Shalwar","Riwaayat Men","A versatile traditional kurta shalwar set with a clean silhouette for Friday gatherings, Eid and everyday smart ethnic wear.","PKR",4950,35,"Men","2-piece set; regular fit; breathable fabric","photo-1617137968427-85924c800a22"),
+      ("kurta-pajama","Cotton Kurta Pajama Set","Desi Roots","Comfortable cotton-style kurta pajama set with a neat collar and understated detailing for relaxed traditional dressing.","INR",2199,40,"Men","2-piece set; straight fit; easy-care fabric","photo-1617137968427-85924c800a22"),
+      ("sherwanis","Men's Wedding Sherwani","Nawab Atelier","A formal sherwani-inspired outerwear piece with ornate detailing for wedding celebrations and traditional events.","INR",12999,8,"Men","Formal occasion; structured silhouette; decorative buttons","photo-1617137968427-85924c800a22"),
+      ("mens-waistcoats","Embroidered Men's Waistcoat","Riwaayat Men","A tailored traditional waistcoat with subtle embroidery-inspired accents, designed to layer over a kurta for festive occasions.","PKR",3900,18,"Men","Sleeveless; front button closure; festive styling","photo-1617137968427-85924c800a22"),
+      ("kids-ethnic-wear","Kids' Kurta Pajama Set","Little Nawab","A child-sized kurta pajama set for Eid, family celebrations and cultural events, with a comfortable easy-moving fit.","PKR",2850,22,"Kids","2-piece set; soft-feel fabric; festive wear","photo-1519238263530-99bdd11df2ea"),
+      ("kids-festive-outfits","Girls' Festive Lehenga Set","Little Riwaayat","A colorful festive lehenga-style outfit for children, with a matching top and dupatta for family celebrations.","INR",2999,16,"Kids","3-piece set; lightweight; celebration wear","photo-1519238263530-99bdd11df2ea"),
+      ("kids-festive-outfits","Boys' Waistcoat Kurta Set","Little Nawab","A smart traditional outfit combining a kurta with a coordinating waistcoat for weddings, Eid and special family occasions.","PKR",3250,15,"Kids","2-piece look; comfortable fit; festive wear","photo-1519238263530-99bdd11df2ea"),
+      ("baby-traditional-clothes","Baby Festive Cotton Romper","Tiny Traditions","A soft cotton-style romper with traditional-inspired print details for baby's first celebrations and family photographs.","INR",1299,24,"Baby","Soft-touch feel; snap fastening; gentle wash","photo-1519238263530-99bdd11df2ea"),
+      ("south-asian-jewellery","Kundan Statement Necklace Set","Aabroo Jewellery","A statement kundan-inspired necklace and earring set for weddings, festive outfits and traditional formal looks.","INR",3499,20,"Jewellery","Necklace and earrings; gold-tone finish; imitation jewellery","photo-1611652022419-a9419f74343d"),
+      ("south-asian-jewellery","Traditional Jhumka Earrings","Aabroo Jewellery","Classic jhumka-style drop earrings with decorative detailing, designed to complement sarees, suits and lehengas.","PKR",1850,35,"Jewellery","Pair of earrings; gold-tone finish; fashion jewellery","photo-1611652022419-a9419f74343d"),
+      ("bridal-jewellery","Bridal Choker & Tikka Set","Noor Jewels","A bridal-inspired choker set with matching forehead tikka for wedding and formal traditional styling.","INR",5299,10,"Jewellery","Choker and tikka; imitation stones; statement design","photo-1611652022419-a9419f74343d"),
+      ("south-asian-jewellery","Colorful Glass Bangle Set","Desi Roots","A colorful set of traditional-inspired glass-look bangles to style with festive suits, sarees and everyday ethnic outfits.","PKR",950,50,"Jewellery","Multi-piece set; assorted colors; fashion accessory","photo-1611652022419-a9419f74343d"),
+    ]
+    for index,(cat_slug,name,brand,description,currency,price,stock,group,specs,image_id) in enumerate(products,1):
+        slug="-".join(name.lower().replace("&","and").split())
+        sku="SAS-"+str(index).zfill(4)
+        if query("SELECT id FROM products WHERE sku=?",(sku,),one=True):
+            continue
+        cid=cat_ids[cat_slug]
+        pid=db.execute("""INSERT INTO products(slug,name,brand,category_id,description,specs,
+                    base_price_cents,currency,stock,sku,featured,is_active,source,source_id,
+                    delivery_min_days,delivery_max_days)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,1,'sample',?,7,18)""",
+             (slug,name,brand,cid,description,json.dumps({"Collection":"South Asian Cultural Edit",
+              "Audience":group,"Product details":specs,"Listing status":"Illustrative sample listing; confirm supplier, fabric and exact measurements before sale."}),
+              price*100,currency,stock,sku,1 if index<=6 else 0,sku))
+        image_url="https://images.unsplash.com/"+image_id+"?auto=format&fit=crop&w=1000&q=82"
+        db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
+                   (pid,image_url,name+" product photo"))
+        db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,1)",
+                   (pid,image_url,name+" detail photo"))
+        for opt_name,values,kind in [
+            ("Size",["S","M","L","XL"] if group in ("Women","Men") else ["2-3Y","4-5Y","6-7Y"],"size"),
+            ("Color",["Maroon","Emerald","Navy","Ivory"],"color")]:
+            for opt_sort,value in enumerate(values):
+                db.execute("INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind) VALUES(?,?,?,?,?)",
+                           (pid,opt_name,value,opt_sort,kind))
+    db.commit()
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(config)
