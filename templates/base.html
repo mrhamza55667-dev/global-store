@@ -22,16 +22,16 @@
 <body class="{% block bodyclass %}{% endblock %}">
   <div class="announce">
     <div class="announce-track">
-      <span>✦ Browse products across 12 shopping categories</span>
-      <span>✦ Explore fashion, electronics, home and everyday essentials</span>
-      <span>✦ Convenient cart and checkout</span>
-      <span>✦ Product information and shopping support</span>
-      <span>✦ Discover something you love</span>
-      <span>✦ Browse products across 12 shopping categories</span>
-      <span>✦ Product details shown on each listing</span>
-      <span>✦ Payment options shown during checkout</span>
-      <span>✦ Review the returns policy before ordering</span>
-      <span>✦ Explore fashion, electronics, home and more</span>
+      <span>✦ GLOBAL STORE — discover daily picks</span>
+      <span>✦ Fashion · Jewellery · Shoes · Electronics</span>
+      <span>✦ Explore current catalogue deals</span>
+      <span>✦ Secure checkout options</span>
+      <span>✦ New finds across 12 categories</span>
+      <span>✦ GLOBAL STORE — discover daily picks</span>
+      <span>✦ Fashion · Jewellery · Shoes · Electronics</span>
+      <span>✦ Explore current catalogue deals</span>
+      <span>✦ Secure checkout options</span>
+      <span>✦ New finds across 12 categories</span>
     </div>
   </div>
   {% if sale.enabled %}
@@ -181,6 +181,14 @@
   {% endwith %}
 
   <main>{% block content %}{% endblock %}</main>
+
+  <nav class="mobile-bottom-nav" aria-label="Quick shopping navigation">
+    <a href="{{ url_for('catalog.home') }}"><span>⌂</span><small>Home</small></a>
+    <a href="{{ url_for('catalog.shop') }}"><span>▦</span><small>Shop</small></a>
+    <a href="{{ url_for('cart.wishlist') }}"><span>♡</span><small>Wishlist</small></a>
+    <a href="{{ url_for('cart.view') }}"><span>🛒</span><small>Cart{% if cart_count %} ({{ cart_count }}){% endif %}</small></a>
+    <a href="{{ url_for('auth.account') if current_user else url_for('auth.login') }}"><span>♙</span><small>Account</small></a>
+  </nav>
 
   <footer class="footer">
     <div class="container footer-grid">
