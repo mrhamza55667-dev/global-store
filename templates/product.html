@@ -131,8 +131,8 @@
 
     <div class="pdp-assurance">
       <div>{{ ui.icon('truck') }}<span><b>Delivery</b><br>Est. {{ p.delivery_min_days }}–{{ p.delivery_max_days }} business days</span></div>
-      <div>{{ ui.icon('shield') }}<span><b>Secure payment</b><br>Stripe &amp; PayPal</span></div>
-      <div>{{ ui.icon('check') }}<span><b>Returns</b><br>30-day easy returns</span></div>
+      <div>{{ ui.icon('shield') }}<span><b>Payment options</b><br>Shown at checkout</span></div>
+      <div>{{ ui.icon('check') }}<span><b>Returns</b><br>See our returns policy</span></div>
     </div>
 
     {% if p.shipping_note %}<p class="pdp-note">{{ p.shipping_note }}</p>{% endif %}
@@ -154,7 +154,7 @@
 {% endif %}
 
 <section class="container section-sm" id="reviews">
-  <div class="section-head"><div><span class="eyebrow">Real buyers</span><h2>{{ t('reviews') }}</h2></div></div>
+  <div class="section-head"><div><span class="eyebrow">Customer feedback</span><h2>{{ t('reviews') }}</h2></div></div>
   <div class="reviews-layout">
     <div class="reviews-summary">
       <div class="rs-score">{{ '%.1f'|format(p.rating_avg or 0) }}</div>
