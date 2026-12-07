@@ -99,29 +99,44 @@
 
 <section class="section container southasia-edit" aria-labelledby="southasia-title">
   <div class="section-head southasia-head">
-    <div><span class="eyebrow">South Asian style edit</span><h2 id="southasia-title">Desi fashion, jewellery &amp; more</h2><p>Discover Pakistani and Indian inspired looks for every occasion.</p></div>
-    <a class="link-arrow" href="{{ url_for('catalog.shop', slug='fashion') }}">Explore fashion {{ ui.icon('chev',16) }}</a>
+    <div><span class="eyebrow">South Asian style edit</span><h2 id="southasia-title">Pakistani &amp; Indian fashion</h2><p>Traditional looks, everyday outfits and accessories for the whole family.</p></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', slug='girls-women') }}">Explore collections {{ ui.icon('chev',16) }}</a>
   </div>
   <div class="southasia-grid">
-    <a class="southasia-card southasia-women" href="{{ url_for('catalog.shop', slug='womens-clothing') }}">
-      <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=85" alt="Elegant South Asian women's traditional outfit" loading="lazy">
-      <span class="southasia-shade"></span><span class="southasia-copy"><small>PAKISTANI &amp; INDIAN</small><b>Women’s ethnic wear</b><em>Shalwar kameez · Sarees · Lehengas</em><i>Shop women’s style →</i></span>
+    <a class="southasia-card southasia-women" href="{{ url_for('catalog.shop', slug='girls-women') }}">
+      <span class="southasia-slides" aria-hidden="true">
+        <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" fetchpriority="high">
+        <img src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1583391733956-6c78276477e8?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+      </span>
+      <span class="southasia-shade"></span><span class="southasia-copy"><small>PAKISTANI &amp; INDIAN</small><b>Girls &amp; Women</b><em>Shalwar kameez · Sarees · Lehengas</em><i>Explore women’s fashion →</i></span>
     </a>
-    <a class="southasia-card southasia-jewels" href="{{ url_for('catalog.shop', slug='jewelry') }}">
-      <img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1000&q=85" alt="Elegant gold jewellery and accessories" loading="lazy">
-      <span class="southasia-shade"></span><span class="southasia-copy"><small>THE FINISHING TOUCH</small><b>Jewellery edit</b><em>Gold tones · Earrings · Sets</em><i>Shop jewellery →</i></span>
+    <a class="southasia-card southasia-jewels" href="{{ url_for('catalog.shop', slug='jewellery') }}">
+      <span class="southasia-slides" aria-hidden="true">
+        <img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+      </span>
+      <span class="southasia-shade"></span><span class="southasia-copy"><small>THE FINISHING TOUCH</small><b>Jewellery</b><em>Kundan · Jhumkas · Bangles</em><i>Explore jewellery →</i></span>
     </a>
     <a class="southasia-card southasia-shoes" href="{{ url_for('catalog.shop', slug='shoes') }}">
-      <img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=1000&q=85" alt="Women's fashionable shoes" loading="lazy">
-      <span class="southasia-shade"></span><span class="southasia-copy"><small>STEP OUT IN STYLE</small><b>Shoes for every day</b><em>Heels · Flats · Sneakers</em><i>Shop shoes →</i></span>
+      <span class="southasia-slides" aria-hidden="true">
+        <img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+      </span>
+      <span class="southasia-shade"></span><span class="southasia-copy"><small>STEP OUT IN STYLE</small><b>Shoes &amp; Footwear</b><em>Khussas · Heels · Sneakers</em><i>Explore shoes →</i></span>
     </a>
-    <a class="southasia-card southasia-men" href="{{ url_for('catalog.shop', slug='mens-clothing') }}">
-      <img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=1000&q=85" alt="Men's modern fashion outfit" loading="lazy">
-      <span class="southasia-shade"></span><span class="southasia-copy"><small>BOYS &amp; MEN</small><b>Men’s style</b><em>Kurtas · Shirts · Everyday wear</em><i>Shop men’s style →</i></span>
+    <a class="southasia-card southasia-men" href="{{ url_for('catalog.shop', slug='boys-men') }}">
+      <span class="southasia-slides" aria-hidden="true">
+        <img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="" loading="lazy">
+      </span>
+      <span class="southasia-shade"></span><span class="southasia-copy"><small>BOYS &amp; MEN</small><b>Men’s Collection</b><em>Kurta shalwar · Shirts · Shoes</em><i>Explore men’s fashion →</i></span>
     </a>
   </div>
 </section>
-
 {% if featured %}
 <section class="section container">
   <div class="section-head">
