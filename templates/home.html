@@ -82,42 +82,20 @@
     </div>
     <a class="link-arrow" href="{{ url_for('catalog.shop') }}">All categories {{ ui.icon('chev',16) }}</a>
   </div>
-  <div class="cat-feature-grid">
+  <div class="simple-category-list">
     {% for c in categories %}
-      {% if c.slug in ['boys-men', 'girls-women'] %}
-        <article class="fashion-feature fashion-{{ 'men' if c.slug == 'boys-men' else 'women' }}">
-          <a class="fashion-feature-image" href="{{ url_for('catalog.shop', slug=c.slug) }}" aria-label="Shop {{ c.name }}">
-            <span class="fashion-feature-shade"></span>
-            <span class="fashion-feature-kicker">{{ 'THE MENS EDIT' if c.slug == 'boys-men' else 'THE WOMENS EDIT' }}</span>
-            <span class="fashion-feature-title">{{ c.name }}</span>
-            <span class="fashion-feature-count">{{ counts.get(c.id, 0) }} PRODUCTS</span>
-          </a>
-          <div class="fashion-feature-bottom">
-            <div class="fashion-feature-tags">
-              {% for s in c.subcategories[:4] %}
-                <a href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }}</a>
-              {% endfor %}
-            </div>
-            <a class="fashion-feature-cta" href="{{ url_for('catalog.shop', slug=c.slug) }}">Explore collection <span>↗</span></a>
-          </div>
-        </article>
-      {% else %}
-        <div class="cat-chip cat-parent">
-          <a href="{{ url_for('catalog.shop', slug=c.slug) }}">
-            <span class="cat-ic">{{ ui.icon(c.icon, 22) }}</span>
-            <span class="cat-name">{{ c.name }}</span>
-            <span class="cat-count">{{ counts.get(c.id, 0) }}</span>
-          </a>
-          <div class="cat-subs">
-            {% for s in c.subcategories[:5] %}
-              <a href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }} <b>{{ s.n or 0 }}</b></a>
-            {% endfor %}
-            {% if c.subcategories|length > 5 %}
-              <a class="cat-view-all" href="{{ url_for('catalog.shop', slug=c.slug) }}">View all categories →</a>
-            {% endif %}
-          </div>
+      <details class="simple-category">
+        <summary>
+          <span class="simple-category-name">{{ c.name }}</span>
+          <span class="simple-category-meta">{{ counts.get(c.id, 0) }} products <span class="simple-category-arrow">⌄</span></span>
+        </summary>
+        <div class="simple-category-children">
+          <a class="simple-category-all" href="{{ url_for('catalog.shop', slug=c.slug) }}">All {{ c.name }} <span>→</span></a>
+          {% for s in c.subcategories %}
+            <a href="{{ url_for('catalog.shop', slug=s.slug) }}">{{ s.name }} <span>{{ s.n or 0 }}</span></a>
+          {% endfor %}
         </div>
-      {% endif %}
+      </details>
     {% endfor %}
   </div>
 </section>
