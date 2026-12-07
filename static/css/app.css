@@ -1665,3 +1665,23 @@ main .hero-showcase .hero-slide img{animation:heroKenBurns 18s ease-in-out infin
  body{padding-bottom:70px}
 }
 @media(prefers-reduced-motion:reduce){.deal-live-dot,.deal-ribbon span,.bundle-tiles img{animation:none!important}}
+
+
+/* Alibaba-like all-category discovery feed */
+.marketplace-feed{padding-top:clamp(32px,5vw,58px)}
+.marketplace-feed .section-head p{margin:7px 0 0;color:var(--muted);font-size:14px}
+.marketplace-filterbar{display:flex;gap:9px;overflow-x:auto;padding:4px 0 17px;margin-bottom:6px;scrollbar-width:none}
+.marketplace-filterbar::-webkit-scrollbar{display:none}
+.marketplace-filterbar a{flex:none;padding:9px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:12px;font-weight:700;white-space:nowrap;transition:all .2s}
+.marketplace-filterbar a.active,.marketplace-filterbar a:hover{background:#17191d;color:#fff;border-color:#17191d}
+.marketplace-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.marketplace-more{display:flex;justify-content:center;padding-top:28px}
+.marketplace-product-grid .pcard{animation:marketCardIn .55s both}
+.marketplace-product-grid .pcard:nth-child(4n+1){animation-delay:.04s}
+.marketplace-product-grid .pcard:nth-child(4n+2){animation-delay:.1s}
+.marketplace-product-grid .pcard:nth-child(4n+3){animation-delay:.16s}
+.marketplace-product-grid .pcard:nth-child(4n){animation-delay:.22s}
+@keyframes marketCardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){.marketplace-product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}}
+@media(max-width:620px){.marketplace-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.marketplace-filterbar{margin-right:-4px}}
+@media(prefers-reduced-motion:reduce){.marketplace-product-grid .pcard{animation:none}}
