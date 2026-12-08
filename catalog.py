@@ -94,17 +94,35 @@ def mobiles():
     from phone_catalog import PHONE_BRANDS
     brand_filter = (request.args.get("brand") or "").strip().lower()
     brands = [b for b in PHONE_BRANDS if not brand_filter or b["slug"] == brand_filter]
-    phone_terms = ("apple", "iphone", "samsung", "xiaomi", "redmi", "poco",
-                   "vivo", "iqoo", "oppo", "oneplus", "google", "pixel",
-                   "realme", "motorola", "honor", "huawei", "infinix",
-                   "tecno", "nothing", "sony", "nokia", "zte", "nubia", "itel")
-    # Two bound search terms per brand token; keep SQL placeholders aligned
-    # with the parameter list so this route works on both SQLite and Turso.
+    brand_terms = {
+        "apple": ("apple", "iphone"),
+        "samsung": ("samsung", "galaxy"),
+        "xiaomi": ("xiaomi", "redmi", "poco"),
+        "vivo": ("vivo", "iqoo"),
+        "oppo": ("oppo",),
+        "oneplus": ("oneplus",),
+        "google": ("google", "pixel"),
+        "realme": ("realme",),
+        "motorola": ("motorola", "moto"),
+        "honor": ("honor",),
+        "huawei": ("huawei",),
+        "infinix": ("infinix",),
+        "tecno": ("tecno",),
+        "nothing": ("nothing", "cmf"),
+        "zte": ("zte", "nubia", "redmagic"),
+        "itel": ("itel",),
+        "nokia": ("nokia", "hmd"),
+        "sony": ("sony", "xperia"),
+    }
+    all_phone_terms = tuple(term for terms in brand_terms.values() for term in terms)
+    # Selecting a brand filters actual database listings as well as the directory.
+    # Search brand, product name and model so supplier imports are matched reliably.
+    phone_terms = brand_terms.get(brand_filter, all_phone_terms)
     phone_where = " OR ".join(
-        "(lower(coalesce(p.brand,'')) LIKE ? OR lower(p.name) LIKE ?)"
+        "(lower(coalesce(p.brand,'')) LIKE ? OR lower(p.name) LIKE ? OR lower(coalesce(p.model,'')) LIKE ?)"
         for _ in phone_terms
     )
-    args = [pattern for term in phone_terms for pattern in (f"%{term}%", f"%{term}%")]
+    args = [pattern for term in phone_terms for pattern in (f"%{term}%", f"%{term}%", f"%{term}%")]
     phone_products = [product_card(row) for row in query(
         """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
                         ORDER BY i.sort,i.id LIMIT 1) AS image
