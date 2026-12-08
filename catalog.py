@@ -95,43 +95,39 @@ def mobiles():
     brand_filter = (request.args.get("brand") or "").strip().lower()
     brands = [b for b in PHONE_BRANDS if not brand_filter or b["slug"] == brand_filter]
     brand_terms = {
-        "apple": ("apple", "iphone"),
-        "samsung": ("samsung", "galaxy"),
-        "xiaomi": ("xiaomi", "redmi", "poco"),
-        "vivo": ("vivo", "iqoo"),
-        "oppo": ("oppo",),
-        "oneplus": ("oneplus",),
-        "google": ("google", "pixel"),
-        "realme": ("realme",),
-        "motorola": ("motorola", "moto"),
-        "honor": ("honor",),
-        "huawei": ("huawei",),
-        "infinix": ("infinix",),
-        "tecno": ("tecno",),
-        "nothing": ("nothing", "cmf"),
-        "zte": ("zte", "nubia", "redmagic"),
-        "itel": ("itel",),
-        "nokia": ("nokia", "hmd"),
-        "sony": ("sony", "xperia"),
+        "apple": ("apple", "iphone"), "samsung": ("samsung", "galaxy"),
+        "xiaomi": ("xiaomi", "redmi", "poco"), "vivo": ("vivo", "iqoo"),
+        "oppo": ("oppo",), "oneplus": ("oneplus",), "google": ("google", "pixel"),
+        "realme": ("realme",), "motorola": ("motorola", "moto"), "honor": ("honor",),
+        "huawei": ("huawei",), "infinix": ("infinix",), "tecno": ("tecno",),
+        "nothing": ("nothing", "cmf"), "zte": ("zte", "nubia", "redmagic"),
+        "itel": ("itel",), "nokia": ("nokia", "hmd"), "sony": ("sony", "xperia"),
     }
     all_phone_terms = tuple(term for terms in brand_terms.values() for term in terms)
-    # Selecting a brand filters actual database listings as well as the directory.
-    # Search brand, product name and model so supplier imports are matched reliably.
     phone_terms = brand_terms.get(brand_filter, all_phone_terms)
     phone_where = " OR ".join(
         "(lower(coalesce(p.brand,'')) LIKE ? OR lower(p.name) LIKE ? OR lower(coalesce(p.model,'')) LIKE ?)"
         for _ in phone_terms
     )
     args = [pattern for term in phone_terms for pattern in (f"%{term}%", f"%{term}%", f"%{term}%")]
+    total = query(
+        "SELECT COUNT(*) AS n FROM products p WHERE p.is_active=1 AND (" + phone_where + ")",
+        tuple(args), one=True
+    )["n"]
+    per_page = 24
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(page, pages)
     phone_products = [product_card(row) for row in query(
         """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
                         ORDER BY i.sort,i.id LIMIT 1) AS image
            FROM products p WHERE p.is_active=1 AND (""" + phone_where + """)
-           ORDER BY p.featured DESC, p.rating_avg DESC, p.id DESC LIMIT 48""",
-        tuple(args))]
+           ORDER BY p.featured DESC, p.rating_avg DESC, p.id DESC LIMIT ? OFFSET ?""",
+        (*args, per_page, (page - 1) * per_page))]
     return render_template("mobiles.html", settings=all_settings(), phone_brands=brands,
                            all_phone_brands=PHONE_BRANDS, selected_brand=brand_filter,
-                           phone_products=phone_products)
+                           phone_products=phone_products, phone_total=total,
+                           phone_page=page, phone_pages=pages, phone_per_page=per_page)
 
 
 @bp.route("/")
