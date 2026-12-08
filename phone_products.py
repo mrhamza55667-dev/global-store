@@ -37,6 +37,71 @@ PHONE_PRODUCTS = [
         "image":"https://image.makewebeasy.net/makeweb/m_1920x0/2EAE3AAqY/Vivo/VIVO_X300_PRO.jpg?v=202405291424",
         "source_url":"https://www.vivo.com/pk/products/x300-pro"
     }
+,
+    {
+        "slug":"samsung-galaxy-a07-4-64", "name":"Samsung Galaxy A07 (4GB/64GB)",
+        "brand":"Samsung", "model":"Galaxy A07", "price":159.00,
+        "description":"Budget Samsung smartphone. Pakistan PTA-approved reference price converted to USD; seller stock and final price must be confirmed.",
+        "specs":{"RAM":"4GB","Storage":"64GB","Display":"6.7-inch PLS LCD, 90Hz","Chip":"MediaTek Helio G99","Rear camera":"50MP + 2MP","Front camera":"8MP","Battery":"5000mAh, 25W","Network":"4G"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/06/samsung-galaxy-a07-mobilespot-price-in-pakistan-1-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/samsung/samsung-galaxy-a07/"
+    },
+    {
+        "slug":"infinix-hot-60i-6-128", "name":"Infinix Hot 60i (6GB/128GB)",
+        "brand":"Infinix", "model":"Hot 60i", "price":204.00,
+        "description":"Infinix Hot-series smartphone. Price converted from Pakistan market listing; verify the exact memory variant before purchase.",
+        "specs":{"RAM":"6GB","Main camera":"50MP","Battery":"5160mAh","Storage":"128GB","Network":"4G"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/06/infinix-hot-60i-mobilespot-price-in-pakistan-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/infinix/infinix-hot-60i/"
+    },
+    {
+        "slug":"infinix-hot-60-pro-8-256", "name":"Infinix Hot 60 Pro (8GB/256GB)",
+        "brand":"Infinix", "model":"Hot 60 Pro", "price":255.00,
+        "description":"Infinix Hot-series smartphone with 8GB RAM and 50MP camera. Pakistan market reference converted to USD.",
+        "specs":{"RAM":"8GB","Storage":"256GB","Main camera":"50MP","Battery":"5160mAh","Network":"4G"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/06/infinix-hot-60-pro-mobilespot-price-in-pakistan-1-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/infinix/infinix-hot-60-pro/"
+    },
+    {
+        "slug":"vivo-y200-8-128", "name":"vivo Y200 (8GB/128GB)",
+        "brand":"vivo", "model":"Y200", "price":201.00,
+        "description":"vivo Y-series smartphone with 8GB RAM and 50MP main camera. Price converted from Pakistan market listing.",
+        "specs":{"RAM":"8GB","Storage":"128GB","Main camera":"50MP","Battery":"5000mAh","Network":"4G"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/02/vivo-y200-mobilespot-price-in-pakistan-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/vivo/vivo-y200/"
+    },
+    {
+        "slug":"samsung-galaxy-a17-6-128", "name":"Samsung Galaxy A17 (6GB/128GB)",
+        "brand":"Samsung", "model":"Galaxy A17", "price":262.00,
+        "description":"Samsung Galaxy A-series phone with 6GB RAM and 50MP main camera. Price converted from Pakistan market reference.",
+        "specs":{"RAM":"6GB","Storage":"128GB","Main camera":"50MP","Battery":"5000mAh","Network":"4G/5G variant dependent"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/06/samsung-galaxy-a17-price-in-pakistan-mobilespot-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/samsung/samsung-galaxy-a17/"
+    },
+    {
+        "slug":"samsung-galaxy-a06-4-64", "name":"Samsung Galaxy A06 (4GB/64GB)",
+        "brand":"Samsung", "model":"Galaxy A06", "price":87.00,
+        "description":"Entry-level Samsung Galaxy A-series phone. Pakistan PTA-approved reference price converted to USD.",
+        "specs":{"RAM":"4GB","Storage":"64GB","Main camera":"50MP","Battery":"5000mAh","Network":"4G"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/02/samsung-galaxy-a06-price-in-pakistan-mobilespot-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/samsung/samsung-galaxy-a06/"
+    },
+    {
+        "slug":"tecno-spark-40-pro-8-256", "name":"Tecno Spark 40 Pro (8GB/256GB)",
+        "brand":"Tecno", "model":"Spark 40 Pro", "price":262.00,
+        "description":"Tecno Spark smartphone with 8GB RAM and 50MP main camera. Pakistan market reference converted to USD.",
+        "specs":{"RAM":"8GB","Storage":"256GB","Main camera":"50MP","Battery":"5200mAh","Network":"4G"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2025/06/tecno-spark-40-pro-price-in-pakistan-mobilespot-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/tecno/tecno-spark-40-pro/"
+    },
+    {
+        "slug":"apple-iphone-17-pro-max-pta", "name":"Apple iPhone 17 Pro Max",
+        "brand":"Apple", "model":"iPhone 17 Pro Max", "price":1955.00,
+        "description":"Apple flagship iPhone with 12GB RAM and advanced 48MP camera system. Pakistan PTA-approved market reference converted to USD; storage variant may change the price.",
+        "specs":{"RAM":"12GB","Main camera":"48MP","Battery":"5088mAh","Network":"5G","Price basis":"PKR 540,999 converted at PKR 276.70/USD"},
+        "image":"https://mobilespot.pk/wp-content/uploads/2026/10/iphone-17-pro-max-mobilespot-price-in-pakistan-600x600.webp",
+        "source_url":"https://mobilespot.pk/mobiles/apple/iphone-17-pro-max/"
+    }
 ]
 
 
