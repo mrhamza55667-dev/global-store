@@ -383,6 +383,8 @@ def init_db():
     ensure_taxonomy(db)
     from apparel import ensure_apparel
     ensure_apparel(db)
+    from phone_products import ensure_phone_products
+    ensure_phone_products(db)
     db.commit()
 
 
