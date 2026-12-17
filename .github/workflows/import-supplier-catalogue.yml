@@ -1,0 +1,52 @@
+name: Import real supplier catalogue
+
+on:
+  workflow_dispatch:
+    inputs:
+      per_store:
+        description: Maximum products to fetch per supplier (5-100)
+        required: true
+        default: "40"
+        type: choice
+        options:
+          - "20"
+          - "40"
+          - "60"
+          - "80"
+          - "100"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supplier-catalogue-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      PER_STORE: ${{ inputs.per_store }}
+      PAGES: "2"
+      SAMPLE_FILL: "0"
+    steps:
+      - name: Check persistent database configuration
+        run: |
+          if [ -z "$TURSO_DATABASE_URL" ] || [ -z "$TURSO_AUTH_TOKEN" ]; then
+            echo "::error::Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN as GitHub Actions secrets before importing."
+            exit 1
+          fi
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Import real supplier products
+        run: python seed_apparel.py
