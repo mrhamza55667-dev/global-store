@@ -110,11 +110,29 @@ def home():
                         ORDER BY i.sort,i.id LIMIT 1) AS image
            FROM products p WHERE p.is_active=1
            ORDER BY p.created_at DESC, p.id DESC LIMIT 8""")]
+    # Show every active product imported from the Indian storefronts in the
+    # India Collection, rather than limiting the homepage to category tiles.
+    india_sources = (
+        "supplier:shopify:libas.in",
+        "supplier:shopify:kalkifashion.com",
+        "supplier:shopify:aachho.com",
+        "supplier:shopify:wforwoman.com",
+        "supplier:shopify:fabindia.com",
+        "supplier:shopify:peachmode.com",
+    )
+    india_products = [product_card(r, state=state) for r in query(
+        """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
+                        ORDER BY i.sort,i.id LIMIT 1) AS image
+           FROM products p
+           WHERE p.is_active=1 AND p.source IN ({})
+           ORDER BY p.created_at DESC, p.id DESC""".format(
+               ",".join("?" * len(india_sources))), india_sources)]
     # parent counts include all descendant subcategories; child counts are direct
     counts = main_category_counts()
     total_products = query("SELECT COUNT(*) n FROM products WHERE is_active=1", one=True)["n"]
     return render_template("home.html", settings=settings, categories=cats,
                            featured=featured, trending=trending, newest=newest,
+                           india_products=india_products,
                            counts=counts, total_products=total_products)
 
 
