@@ -72,6 +72,39 @@ SUBCATEGORY_PARENTS = {
     "luggage": "bags-travel",
 }
 
+# Expanded Girls / Women catalogue for both Indian and Pakistani shoppers.
+# These are browse categories only; products are added separately from verified suppliers.
+GIRLS_WOMEN_SUBCATEGORIES = [
+    ("women-dresses", "Dresses & Gowns"),
+    ("women-sarees-lehengas", "Sarees & Lehengas"),
+    ("women-kurtis-tunics", "Kurtis & Tunics"),
+    ("women-shalwar-kameez", "Shalwar Kameez & Suits"),
+    ("women-pakistani-formal", "Pakistani Formal & Bridal Wear"),
+    ("women-indian-ethnic", "Indian Ethnic Wear"),
+    ("women-abayas-hijabs", "Abayas, Hijabs & Modest Wear"),
+    ("women-tops-shirts", "Tops & Shirts"),
+    ("women-jeans-trousers", "Jeans & Trousers"),
+    ("women-skirts", "Skirts"),
+    ("women-partywear", "Party & Occasion Wear"),
+    ("women-nightwear", "Nightwear & Loungewear"),
+    ("women-activewear", "Activewear & Sportswear"),
+    ("women-maternity", "Maternity Wear"),
+    ("women-plus-size", "Plus Size Fashion"),
+    ("women-bridal", "Wedding & Bridal Collection"),
+    ("women-heels", "Heels"),
+    ("women-sandals-flats", "Sandals & Flats"),
+    ("women-sneakers-boots", "Sneakers & Boots"),
+    ("women-handbags", "Handbags & Purses"),
+    ("women-wallets-clutches", "Wallets & Clutches"),
+    ("women-sunglasses-belts", "Sunglasses & Belts"),
+    ("women-hair-accessories", "Hair Accessories & Scarves"),
+    ("women-makeup", "Makeup & Cosmetics"),
+    ("women-skincare", "Skincare"),
+    ("women-haircare", "Haircare"),
+    ("women-perfumes", "Perfumes & Fragrances"),
+    ("women-lingerie", "Lingerie & Innerwear"),
+]
+
 MAIN_SLUGS = tuple(m[0] for m in MAIN_CATEGORIES)
 FALLBACK_PARENT_SLUG = "home-kitchen"
 
