@@ -1353,3 +1353,39 @@ input[type="checkbox"],input[type="radio"]{max-width:none}
 .sale-offer-brand{display:inline-flex;align-items:center;gap:9px;margin:0 0 12px;padding:7px 13px 7px 7px;border:1px solid rgba(255,176,32,.55);border-radius:999px;background:rgba(255,255,255,.07);box-shadow:0 5px 18px rgba(0,0,0,.16)}
 .sale-offer-brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#FFC34D,#FF8500);color:#211300;font-size:24px;font-weight:900;line-height:1}
 .sale-offer-brand-text{font-size:10px;line-height:1.05;letter-spacing:.16em;font-weight:900;color:#FFC34D}
+
+
+/* GLOBAL STORE — refined storefront polish */
+.hero{isolation:isolate}
+.hero-inner{gap:clamp(28px,5vw,72px)}
+.hero-copy{max-width:680px}
+.hero-title{letter-spacing:-.055em;text-wrap:balance}
+.hero-sub{max-width:600px;line-height:1.75}
+.hero-search{box-shadow:0 14px 38px rgba(10,20,35,.10);border:1px solid var(--line)}
+.hero-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,176,32,.13),0 14px 38px rgba(10,20,35,.10)}
+.hero-art{min-height:410px}
+.hero-plate{filter:drop-shadow(0 24px 36px rgba(10,20,35,.18))}
+.hero-card{border:1px solid rgba(255,255,255,.7);box-shadow:0 16px 40px rgba(10,20,35,.13);backdrop-filter:blur(14px)}
+.trustbar{border-block:1px solid var(--line);background:var(--surface)}
+.trust-row>div{min-height:58px}
+.section{scroll-margin-top:90px}
+.section-head h2{letter-spacing:-.035em}
+.simple-category{transition:background .2s ease}
+.simple-category:hover{background:var(--surface-2)}
+.india-collection-card{box-shadow:0 10px 28px rgba(10,20,35,.09)}
+.india-collection-card:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.india-card-copy em{display:inline-flex;align-items:center;gap:6px}
+.newsletter{background:linear-gradient(115deg,var(--ink),#253348)}
+.newsletter-inner{gap:24px}
+.newsletter-inner .btn{flex:0 0 auto}
+@media(max-width:760px){
+ .hero-inner{gap:20px}
+ .hero-art{min-height:300px}
+ .hero-title{font-size:clamp(38px,10vw,58px)}
+ .trust-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trust-row>div{align-items:flex-start}
+ .newsletter-inner{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+ .india-collection-card img,.simple-category,.hero-card{transition:none!important}
+}
