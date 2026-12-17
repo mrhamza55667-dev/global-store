@@ -167,6 +167,22 @@
 @media(max-width:480px){.india-collection-grid{gap:10px}.india-collection-card{min-height:220px;border-radius:13px}.india-card-copy{left:13px;bottom:14px}.india-card-copy strong{font-size:20px}}
 </style>
 
+{% if iphone_products %}
+<section class="section container iphone-collection">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">Apple collection · USD</span>
+      <h2>iPhone 13–18 Series</h2>
+      <p class="india-intro">Browse available iPhone models, compare specifications and choose your preferred storage and colour.</p>
+    </div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', slug='apple-iphones') }}">View all iPhones {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="grid-products">
+    {% for p in iphone_products %}{{ ui.product_card(p, priority=loop.index <= 4) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if featured %}
 <section class="section container">
   <div class="section-head">
