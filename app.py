@@ -124,6 +124,8 @@ def ensure_defaults(app):
         seed_iphone_catalog(db)
         from samsung_catalog import seed_samsung_catalog
         seed_samsung_catalog(db)
+        from expanded_mobile_catalog import seed_expanded_mobile_catalog
+        seed_expanded_mobile_catalog(db)
         # Add cultural catalogue records only; never modify storefront templates or styling.
         try:
             seed_south_asian_cultural_catalog(db)
