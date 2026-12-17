@@ -1389,3 +1389,41 @@ input[type="checkbox"],input[type="radio"]{max-width:none}
 @media(prefers-reduced-motion:reduce){
  .india-collection-card img,.simple-category,.hero-card{transition:none!important}
 }
+
+
+/* GLOBAL STORE — premium motion, offer and shopping polish */
+:root{--gs-glow:rgba(255,176,32,.22)}
+::selection{background:#ffb02055;color:var(--ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffb020;outline-offset:3px}
+.nav{backdrop-filter:saturate(1.25) blur(16px)}
+.announce{position:relative;overflow:hidden}
+.announce-track{will-change:transform}
+.sale-strip{position:relative;overflow:hidden;isolation:isolate}
+.sale-strip:before{content:"";position:absolute;inset:-60% auto -60% -35%;width:28%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,#ffffff55,transparent);animation:gsSaleShine 5s ease-in-out infinite;z-index:-1}
+.hero-bg .orb{filter:blur(2px);animation:gsOrbDrift 12s ease-in-out infinite alternate}
+.hero-bg .orb-2{animation-delay:-4s}.hero-bg .orb-3{animation-delay:-8s}
+.hero-plate img{animation:gsHeroFloat 7s ease-in-out infinite}
+.hero-card{transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.hero-card:hover{transform:translateY(-7px) rotate(-1deg);box-shadow:0 24px 48px rgba(10,20,35,.2)}
+.pcard{position:relative;isolation:isolate;transition:transform .32s var(--ease),box-shadow .32s var(--ease),border-color .25s ease}
+.pcard:hover{transform:translateY(-6px);box-shadow:0 24px 46px rgba(20,17,12,.15)}
+.pcard-media{overflow:hidden}
+.pcard-media img{transition:transform .65s cubic-bezier(.2,.7,.2,1),filter .4s ease}
+.pcard:hover .pcard-media img{transform:scale(1.055);filter:saturate(1.08)}
+.pcard-shine{pointer-events:none}
+.sale-badge,.pcard-sale{box-shadow:0 7px 20px rgba(190,48,24,.22);animation:gsBadgePop .45s both}
+.sale-banner{position:relative;overflow:hidden}
+.sale-banner:after{content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-90px;top:-190px;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025);pointer-events:none}
+.promo{transition:transform .35s var(--ease),box-shadow .35s ease;overflow:hidden}
+.promo:hover{transform:translateY(-6px);box-shadow:0 22px 45px rgba(12,20,32,.16)}
+.india-collection-card img{will-change:transform}
+.section-head .link-arrow{transition:gap .2s ease}
+.section-head .link-arrow:hover{gap:12px}
+.newsletter{position:relative;overflow:hidden}
+.newsletter:after{content:"";position:absolute;width:300px;height:300px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-90px;bottom:-220px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 56px rgba(255,255,255,.025);pointer-events:none}
+@keyframes gsSaleShine{0%,55%{left:-40%}100%{left:130%}}
+@keyframes gsOrbDrift{from{transform:translate3d(-8px,-5px,0) scale(.96)}to{transform:translate3d(16px,14px,0) scale(1.06)}}
+@keyframes gsHeroFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1deg)}}
+@keyframes gsBadgePop{from{transform:scale(.88);opacity:.4}to{transform:scale(1);opacity:1}}
+@media(max-width:760px){.hero-card{backdrop-filter:blur(8px)}.pcard:hover{transform:none}.sale-banner:after{right:-220px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
