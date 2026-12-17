@@ -34,8 +34,8 @@ from apparel import (
     write_sample_svg,
 )
 
-PER_STORE = int(os.environ.get("PER_STORE", "24"))
-PAGES = int(os.environ.get("PAGES", "1"))
+PER_STORE = int(os.environ.get("PER_STORE", "40"))
+PAGES = int(os.environ.get("PAGES", "2"))
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 SAMPLE_FILL = os.environ.get("SAMPLE_FILL", "1") != "0"
 GAP_ONLY = os.environ.get("GAP_ONLY", "0") == "1"
