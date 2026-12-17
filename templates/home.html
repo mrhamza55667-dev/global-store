@@ -131,10 +131,28 @@
         <span class="india-card-shade"></span><span class="india-card-copy"><small>Details that shine</small><strong>Jewellery</strong><em>Shop collection →</em></span>
       </a>
     </div>
+    {% if india_products %}
+    <div class="section-head india-products-head">
+      <div>
+        <span class="eyebrow">From Indian storefronts</span>
+        <h2>All India Products <span class="india-products-count">({{ india_products|length }})</span></h2>
+        <p class="india-intro">Browse every imported product from our selected Indian fashion stores.</p>
+      </div>
+    </div>
+    <div class="grid-products india-products-grid">
+      {% for p in india_products %}{{ ui.product_card(p) }}{% endfor %}
+    </div>
+    {% else %}
+    <p class="india-intro india-empty-note">Indian products will appear here as soon as they are imported into the catalogue.</p>
+    {% endif %}
   </div>
 </section>
 <style>
 .india-edit{padding-top:12px}
+.india-products-head{margin-top:34px}
+.india-products-count{font-size:.72em;color:var(--muted,#777);font-weight:600}
+.india-products-grid{margin-top:16px}
+.india-empty-note{padding:18px 0}
 .india-intro{color:var(--muted,#777);margin:8px 0 0;max-width:620px}
 .india-collection-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .india-collection-card{position:relative;display:block;min-height:300px;aspect-ratio:3/4;overflow:hidden;border-radius:18px;background:#eee;color:#fff;text-decoration:none;isolation:isolate}
