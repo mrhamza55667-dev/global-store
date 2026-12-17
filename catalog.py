@@ -110,6 +110,13 @@ def home():
                         ORDER BY i.sort,i.id LIMIT 1) AS image
            FROM products p WHERE p.is_active=1
            ORDER BY p.created_at DESC, p.id DESC LIMIT 8""")]
+    # A single automatic storefront feed keeps the homepage in sync with every
+    # active product added through imports or the admin catalogue.
+    all_products = [product_card(r, state=state) for r in query(
+        """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
+                        ORDER BY i.sort,i.id LIMIT 1) AS image
+           FROM products p WHERE p.is_active=1
+           ORDER BY p.created_at DESC, p.id DESC LIMIT 48""")]
     iphone_products = [product_card(r, state=state) for r in query(
         """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
                         ORDER BY i.sort,i.id LIMIT 1) AS image
@@ -145,6 +152,7 @@ def home():
     total_products = query("SELECT COUNT(*) n FROM products WHERE is_active=1", one=True)["n"]
     return render_template("home.html", settings=settings, categories=cats,
                            featured=featured, trending=trending, newest=newest,
+                           all_products=all_products,
                            iphone_products=iphone_products,
                            mobile_products=mobile_products,
                            india_products=india_products,
