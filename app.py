@@ -120,6 +120,8 @@ def ensure_defaults(app):
                                parent_category_id,parent_id) VALUES(?,?,?,?,?,?)""",
                            (slug, name, icon, sort, pid, pid))
         ensure_taxonomy(db)
+        from iphone_catalog import seed_iphone_catalog
+        seed_iphone_catalog(db)
         # Add cultural catalogue records only; never modify storefront templates or styling.
         try:
             seed_south_asian_cultural_catalog(db)
