@@ -18,6 +18,7 @@
     <nav class="admin-nav">
       <a class="{{ 'active' if request.endpoint=='admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">{{ ui.icon('chart') }} Dashboard</a>
       <a class="{{ 'active' if request.endpoint in ('admin.products','admin.product_new','admin.product_edit') }}" href="{{ url_for('admin.products') }}">{{ ui.icon('box') }} Products</a>
+      <a class="{{ 'active' if request.endpoint=='admin.product_new' }}" href="{{ url_for('admin.product_new') }}">{{ ui.icon('plus') }} Add product</a>
       <a class="{{ 'active' if request.endpoint=='admin.categories' }}" href="{{ url_for('admin.categories') }}">{{ ui.icon('grid') }} Categories</a>
       <a class="{{ 'active' if request.endpoint in ('admin.orders','admin.order_detail') }}" href="{{ url_for('admin.orders') }}">{{ ui.icon('cart') }} Orders</a>
       <a class="{{ 'active' if request.endpoint=='admin.customers' }}" href="{{ url_for('admin.customers') }}">{{ ui.icon('users') }} Customers</a>
