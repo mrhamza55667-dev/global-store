@@ -7,7 +7,8 @@
     <input type="search" name="q" value="{{ q }}" placeholder="Search name, brand, SKU…">
     <button class="btn btn-dark btn-sm" type="submit">Search</button>
   </form>
-  <a class="btn btn-primary btn-sm" href="{{ url_for('admin.product_new') }}">{{ ui.icon('plus',16) }} New product</a>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('admin.product_new') }}">{{ ui.icon('plus',16) }} Add any product</a>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.import_catalog') }}">{{ ui.icon('download',16) }} Bulk CSV import</a>
 </div>
 
 <section class="panel">
@@ -37,7 +38,7 @@
     </tbody>
   </table>
   </div>
-  {% if not products %}<p class="muted pad">No products. <a href="{{ url_for('admin.import_catalog') }}">Import real catalogue</a>.</p>{% endif %}
+  {% if not products %}<p class="muted pad">No products yet. <a href="{{ url_for('admin.product_new') }}">Add your first product</a> or <a href="{{ url_for('admin.import_catalog') }}">bulk import a CSV catalogue</a>.</p>{% endif %}
 </section>
 
 {% if pages > 1 %}
