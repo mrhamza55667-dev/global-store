@@ -24,12 +24,15 @@
         {% endif %}
         <div class="form-grid">
           <label class="full">Full name<input type="text" name="full_name" required value="{{ current_user.full_name }}"></label>
-          <label class="full">Address line 1<input type="text" name="line1" required></label>
-          <label class="full">Address line 2 (optional)<input type="text" name="line2"></label>
+          <label class="full">House / Flat, Street, Area<input type="text" name="line1" required placeholder="House or flat number, street, area"></label>
+          <label class="full">Landmark / Apartment / Address line 2 (optional)<input type="text" name="line2" placeholder="Landmark, apartment, locality"></label>
           <label>City<input type="text" name="city" required></label>
-          <label>State / Region<input type="text" name="state"></label>
-          <label>Postal code<input type="text" name="postal"></label>
-          <label>Phone<input type="tel" name="phone"></label>
+          <label>State / Region<input type="text" name="state" list="indiaStates" placeholder="State / Province">
+            <datalist id="indiaStates">
+              <option value="Andhra Pradesh"><option value="Arunachal Pradesh"><option value="Assam"><option value="Bihar"><option value="Chhattisgarh"><option value="Goa"><option value="Gujarat"><option value="Haryana"><option value="Himachal Pradesh"><option value="Jharkhand"><option value="Karnataka"><option value="Kerala"><option value="Madhya Pradesh"><option value="Maharashtra"><option value="Manipur"><option value="Meghalaya"><option value="Mizoram"><option value="Nagaland"><option value="Odisha"><option value="Punjab"><option value="Rajasthan"><option value="Sikkim"><option value="Tamil Nadu"><option value="Telangana"><option value="Tripura"><option value="Uttar Pradesh"><option value="Uttarakhand"><option value="West Bengal"><option value="Andaman and Nicobar Islands"><option value="Chandigarh"><option value="Dadra and Nagar Haveli and Daman and Diu"><option value="Delhi"><option value="Jammu and Kashmir"><option value="Ladakh"><option value="Lakshadweep"><option value="Puducherry">
+            </datalist></label>
+          <label>Postal / PIN code<input type="text" name="postal" placeholder="PIN / ZIP code"></label>
+          <label>Phone<input type="tel" name="phone" placeholder="+91 ..."></label>
           <label class="full">Country
             <select name="country" id="countrySel">
               {% for code, name in countries %}<option value="{{ code }}" {{ 'selected' if code == country }}>{{ name }}</option>{% endfor %}
