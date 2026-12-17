@@ -116,6 +116,13 @@ def home():
            FROM products p JOIN categories c ON c.id=p.category_id
            WHERE p.is_active=1 AND c.slug='apple-iphones'
            ORDER BY p.name ASC LIMIT 30""")]
+    mobile_products = [product_card(r, state=state) for r in query(
+        """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
+                        ORDER BY i.sort,i.id LIMIT 1) AS image
+           FROM products p JOIN categories c ON c.id=p.category_id
+           WHERE p.is_active=1 AND c.parent_category_id=(
+             SELECT id FROM categories WHERE slug='smartphones')
+           ORDER BY p.brand ASC, p.name ASC LIMIT 48""")]
     # Show every active product imported from the Indian storefronts in the
     # India Collection, rather than limiting the homepage to category tiles.
     india_sources = (
@@ -139,6 +146,7 @@ def home():
     return render_template("home.html", settings=settings, categories=cats,
                            featured=featured, trending=trending, newest=newest,
                            iphone_products=iphone_products,
+                           mobile_products=mobile_products,
                            india_products=india_products,
                            counts=counts, total_products=total_products)
 
