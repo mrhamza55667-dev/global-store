@@ -131,6 +131,8 @@ def ensure_defaults(app):
             seed_south_asian_cultural_catalog(db)
         except Exception:
             app.logger.exception('South Asian catalogue seed skipped; storefront startup continues')
+        from women_catalog import seed_women_catalog
+        seed_women_catalog(db)
         # currencies
         for code, name, sym, rate, decimals in CURRENCY_SEED:
             if not query("SELECT code FROM currencies WHERE code=?", (code,), one=True):
