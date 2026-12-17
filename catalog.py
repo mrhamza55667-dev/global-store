@@ -116,7 +116,7 @@ def home():
         """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
                         ORDER BY i.sort,i.id LIMIT 1) AS image
            FROM products p WHERE p.is_active=1
-           ORDER BY p.created_at DESC, p.id DESC LIMIT 48""")]
+           ORDER BY p.created_at DESC, p.id DESC LIMIT 12""")]
     iphone_products = [product_card(r, state=state) for r in query(
         """SELECT p.*, (SELECT url FROM product_images i WHERE i.product_id=p.id
                         ORDER BY i.sort,i.id LIMIT 1) AS image
