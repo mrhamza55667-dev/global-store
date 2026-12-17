@@ -28,7 +28,7 @@ IPHONES = [
     (17, "iPhone 17 Pro Max", 1199, "A19 Pro", "6.9-inch Super Retina XDR OLED ProMotion", "48MP Pro camera system", "https://cdnv2.tgdd.vn/mwg-static/common/News/1584220/hinh-anh-iphone-17-11.jpg"),
     (17, "iPhone Air", 1099, "A19 Pro", "6.5-inch Super Retina XDR OLED ProMotion", "48MP Fusion camera", "https://cdnv2.tgdd.vn/mwg-static/common/News/1584220/hinh-anh-iphone-17-11.jpg"),
     (17, "iPhone 17e", 699, "A19", "6.1-inch Super Retina XDR OLED", "48MP Fusion camera", "https://cdnv2.tgdd.vn/mwg-static/common/News/1584220/hinh-anh-iphone-17-11.jpg"),
-    (18, "iPhone Duo", 1999, "A20 Pro", "7.6-inch inner foldable display and 5.4-inch outer display", "Dual Fusion camera system", "https://www.apple.com/v/iphone-duo/a/images/overview/hero/hero__placeholder.jpg"),
+    (18, "iPhone Duo", 1999, "A20 Pro", "7.6-inch inner foldable display and 5.4-inch outer display", "48MP Dual Fusion camera system", ""),
     (18, "iPhone 18 Pro", 1199, "A20 Pro", "6.3-inch Super Retina XDR OLED ProMotion 120Hz", "48MP Pro Fusion triple camera with variable aperture", "https://assets.odido.nl/648x648/21f041d5de/hc-fg-c_apple_iphone-18-pro_front-back_black_648x648.webp"),
     (18, "iPhone 18 Pro Max", 1299, "A20 Pro", "6.9-inch Super Retina XDR OLED ProMotion 120Hz", "48MP Pro Fusion triple camera with variable aperture", "https://assets.odido.nl/648x648/75a99b89e3/hc-fg-c_apple_iphone-18-pro_front-back_glacier_648x648.webp"),
 ]
@@ -140,17 +140,21 @@ def seed_iphone_catalog(db):
                  "Availability and delivery time confirmed after order enquiry.", 3, 10,
                  "catalogue", "https://www.apple.com/iphone/compare/"))
             pid = cur.lastrowid
-        if not query("SELECT id FROM product_images WHERE product_id=? LIMIT 1", (pid,), one=True):
+        if image and not query("SELECT id FROM product_images WHERE product_id=? LIMIT 1", (pid,), one=True):
             db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
                        (pid, image, f"{name} product photo"))
         for sort, value in enumerate(STORAGE.get(name, [])):
             db.execute("""INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind)
                           VALUES(?,?,?,?,?)""", (pid, "Storage", value, sort, "other"))
-            db.execute("""INSERT OR IGNORE INTO product_variants(product_id,name,value,stock)
-                          VALUES(?,?,?,0)""", (pid, "Storage", value))
+            if not query("SELECT id FROM product_variants WHERE product_id=? AND name=? AND value=?",
+                         (pid, "Storage", value), one=True):
+                db.execute("""INSERT INTO product_variants(product_id,name,value,stock)
+                              VALUES(?,?,?,0)""", (pid, "Storage", value))
         for sort, value in enumerate(COLORS.get(name, [])):
             db.execute("""INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind)
                           VALUES(?,?,?,?,?)""", (pid, "Colour", value, sort, "color"))
-            db.execute("""INSERT OR IGNORE INTO product_variants(product_id,name,value,stock)
-                          VALUES(?,?,?,0)""", (pid, "Colour", value))
+            if not query("SELECT id FROM product_variants WHERE product_id=? AND name=? AND value=?",
+                         (pid, "Colour", value), one=True):
+                db.execute("""INSERT INTO product_variants(product_id,name,value,stock)
+                              VALUES(?,?,?,0)""", (pid, "Colour", value))
     db.commit()
