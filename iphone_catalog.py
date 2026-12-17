@@ -6,7 +6,7 @@ from db import query
 # until the store owner confirms physical inventory.
 IPHONES = [
     # generation, model, usd, chip, display, rear camera, image
-    (13, "iPhone 13 mini", 299, "A15 Bionic", "5.4-inch Super Retina XDR OLED", "12MP dual camera", "https://www.arnotts.ie/electrical/technology/tablets-phones/apple/iphone-13-mini-128gb/2000256332.html"),
+    (13, "iPhone 13 mini", 299, "A15 Bionic", "5.4-inch Super Retina XDR OLED", "12MP dual camera", "https://storage.googleapis.com/repositorio-willax-prd/web-willax-assets/migrated/2021/09/Apple.jpg"),
     (13, "iPhone 13", 369, "A15 Bionic", "6.1-inch Super Retina XDR OLED", "12MP dual camera", "https://www.zigzag.am/media/catalog/product/cache/811d9bdbaebf1cf745388b9849057259/3/4/3477340.jpg"),
     (13, "iPhone 13 Pro", 469, "A15 Bionic", "6.1-inch Super Retina XDR OLED ProMotion", "12MP triple camera with telephoto", "https://d1eh9yux7w8iql.cloudfront.net/product_images/512403_bb0c9ea1-f956-4a4c-b7d7-d597be0a2226.jpg"),
     (13, "iPhone 13 Pro Max", 529, "A15 Bionic", "6.7-inch Super Retina XDR OLED ProMotion", "12MP triple camera with telephoto", "https://www.yugatech.com/wp-content/uploads/2021/09/Apple-13-series_2.png"),
@@ -18,7 +18,7 @@ IPHONES = [
     (15, "iPhone 15 Plus", 469, "A16 Bionic", "6.7-inch Super Retina XDR OLED", "48MP main + 12MP ultra wide", "https://www.notebookcheck-cn.com/typo3temp/_processed_/9/9/csm_Colors_Apple_iPhone_15_Pro_Max_1d761328fc.jpg"),
     (15, "iPhone 15 Pro", 445, "A17 Pro", "6.1-inch Super Retina XDR OLED ProMotion", "48MP Pro triple camera", "https://cellaphone.com.au/cdn/shop/files/639208-Product-0-I-638301466208518307_457bb3f7-42ab-4656-94b6-d03b948aeea6.jpg?v=1697579793&width=1920"),
     (15, "iPhone 15 Pro Max", 599, "A17 Pro", "6.7-inch Super Retina XDR OLED ProMotion", "48MP Pro triple camera with 5x telephoto", "https://ankurelectricals.com/cdn/shop/files/2_6123c21b-c922-4ed9-bdad-89196f94086f.png?v=1739343731"),
-    (16, "iPhone 16e", 469, "A18", "6.1-inch Super Retina XDR OLED", "48MP Fusion camera", "https://cdn.jiostore.online/v2/jmd-asp/jdprod/wrkr/products/pictures/item/free/original/apple/494494207/0/dgz2wBedJz-kUM_sq3nTH-Apple-iPhone-16e-494494207-i-1-1200Wx1200H.jpeg"),
+    (16, "iPhone 16e", 469, "A18", "6.1-inch Super Retina XDR OLED", "48MP Fusion camera", "https://www.dateks.lv/images/pic/1200/1200/196/2312.jpg"),
     (16, "iPhone 16", 627, "A18", "6.1-inch Super Retina XDR OLED", "48MP Fusion dual camera", "https://www.anmolmobiles.com/cdn/shop/files/Apple-iphone-16-white-128gb-Front-Back-View.png?v=1757338598&width=1946"),
     (16, "iPhone 16 Plus", 729, "A18", "6.7-inch Super Retina XDR OLED", "48MP Fusion dual camera", "https://www.gigantti.fi/resource/blob/6168264/fced04967aaff6e92c2c982ee6f7dc34/apple-iphone-iphone-16-16e-16-plus-16-pro-data.jpg"),
     (16, "iPhone 16 Pro", 829, "A18 Pro", "6.3-inch Super Retina XDR OLED ProMotion", "48MP Pro triple camera", "https://cdn.mobilecity.vn/mobilecity-vn/images/2024/09/iphone-16-pro-titan-tu-nhien.jpg"),
