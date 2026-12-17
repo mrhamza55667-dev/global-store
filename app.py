@@ -218,11 +218,18 @@ def seed_south_asian_cultural_catalog(db):
         if row:
             cid=row["id"]
         else:
-            db.execute("""INSERT INTO categories(slug,name,parent_category_id,parent_id,icon,description,sort)
+            db.execute("""INSERT OR IGNORE INTO categories(slug,name,parent_category_id,parent_id,icon,description,sort)
                           VALUES(?,?,?,?,?,?,?)""",
                        (slug,name,parent_id,parent_id,"gem" if parent_key=="jewellery" else "shirt",
                         "South Asian traditional and contemporary collection.",sort))
-            cid=db.execute("SELECT id FROM categories WHERE slug=?",(slug,)).fetchone()["id"]
+            row=query("SELECT id FROM categories WHERE slug=?",(slug,),one=True)
+            if not row:
+                # A category with the same display name may already exist under this parent.
+                row=query("SELECT id FROM categories WHERE lower(name)=lower(?) AND parent_category_id=?",
+                          (name,parent_id),one=True)
+            if not row:
+                continue
+            cid=row["id"]
         cat_ids[slug]=cid
 
     products = [
