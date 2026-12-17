@@ -42,7 +42,7 @@ def seed_iphone_catalog(db):
         db.execute("""INSERT INTO categories(slug,name,parent_category_id,parent_id,icon,description,sort)
                       VALUES('apple-iphones','Apple iPhones',?,?, 'smartphone',
                       'Apple iPhone models from generations 13 through 18.',1)""",
-                   (parent["id"], parent["id"], parent["id"], parent["id"]))
+                   (parent["id"], parent["id"]))
         cat = query("SELECT id FROM categories WHERE slug='apple-iphones'", one=True)
     for generation, name, price, chip, display, camera, image in IPHONES:
         slug = name.lower().replace(" ", "-")
