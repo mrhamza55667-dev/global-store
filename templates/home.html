@@ -104,6 +104,52 @@
   </div>
 </section>
 
+<section class="section india-edit" aria-labelledby="india-collection-title">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">🇮🇳 Curated South Asian style</span>
+        <h2 id="india-collection-title">India Collection</h2>
+        <p class="india-intro">Discover traditional looks and everyday favourites — sarees, kurtis, ethnic footwear and jewellery.</p>
+      </div>
+      <a class="link-arrow" href="{{ url_for('catalog.shop', slug='girls-women') }}">Explore women’s collection {{ ui.icon('chev',16) }}</a>
+    </div>
+    <div class="india-collection-grid">
+      <a class="india-collection-card india-sarees" href="{{ url_for('catalog.shop', slug='women-sarees') }}">
+        <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Traditional Indian saree collection" loading="lazy">
+        <span class="india-card-shade"></span><span class="india-card-copy"><small>Timeless elegance</small><strong>Sarees</strong><em>Shop collection →</em></span>
+      </a>
+      <a class="india-collection-card india-kurtis" href="{{ url_for('catalog.shop', slug='women-kurtis') }}">
+        <img src="https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Indian women's ethnic fashion" loading="lazy">
+        <span class="india-card-shade"></span><span class="india-card-copy"><small>Everyday to festive</small><strong>Kurtis &amp; Suits</strong><em>Shop collection →</em></span>
+      </a>
+      <a class="india-collection-card india-shoes" href="{{ url_for('catalog.shop', slug='women-ethnic-footwear') }}">
+        <img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Women's footwear collection" loading="lazy">
+        <span class="india-card-shade"></span><span class="india-card-copy"><small>Handcrafted-inspired styles</small><strong>Juttis &amp; Footwear</strong><em>Shop collection →</em></span>
+      </a>
+      <a class="india-collection-card india-jewellery" href="{{ url_for('catalog.shop', slug='women-ethnic-jewellery') }}">
+        <img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Traditional Indian jewellery" loading="lazy">
+        <span class="india-card-shade"></span><span class="india-card-copy"><small>Details that shine</small><strong>Jewellery</strong><em>Shop collection →</em></span>
+      </a>
+    </div>
+  </div>
+</section>
+<style>
+.india-edit{padding-top:12px}
+.india-intro{color:var(--muted,#777);margin:8px 0 0;max-width:620px}
+.india-collection-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.india-collection-card{position:relative;display:block;min-height:300px;aspect-ratio:3/4;overflow:hidden;border-radius:18px;background:#eee;color:#fff;text-decoration:none;isolation:isolate}
+.india-collection-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .65s cubic-bezier(.2,.7,.2,1)}
+.india-collection-card:hover img{transform:scale(1.07)}
+.india-card-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(15,10,8,.78) 100%);z-index:1}
+.india-card-copy{position:absolute;z-index:2;left:20px;right:16px;bottom:20px;display:flex;flex-direction:column;gap:7px}
+.india-card-copy small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.9}
+.india-card-copy strong{font-size:clamp(20px,2vw,28px);line-height:1.1}
+.india-card-copy em{font-size:13px;font-style:normal;font-weight:600}
+@media(max-width:900px){.india-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.india-collection-card{min-height:250px}}
+@media(max-width:480px){.india-collection-grid{gap:10px}.india-collection-card{min-height:220px;border-radius:13px}.india-card-copy{left:13px;bottom:14px}.india-card-copy strong{font-size:20px}}
+</style>
+
 {% if featured %}
 <section class="section container">
   <div class="section-head">
