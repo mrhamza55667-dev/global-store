@@ -25,7 +25,7 @@
          onerror="this.onerror=null;this.srcset='';this.src='/static/img/placeholder.svg'">
     {% if p.source is defined and p.source == 'sample' %}
       <span class="badge badge-sample">Sample</span>
-    {% elif p.stock is defined and p.stock is not none and p.stock <= 0 %}
+    {% elif p.stock_mode != 'availability' and p.stock is defined and p.stock is not none and p.stock <= 0 %}
       <span class="badge badge-out">Sold out</span>
     {% elif p.featured %}
       <span class="badge badge-feat">Featured</span>
