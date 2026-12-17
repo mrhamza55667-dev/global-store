@@ -134,6 +134,11 @@ def ensure_defaults(app):
         for k, v in helpers.DEFAULT_SETTINGS.items():
             if not query("SELECT value FROM settings WHERE key=?", (k,), one=True):
                 db.execute("INSERT INTO settings(key,value) VALUES(?,?)", (k, v))
+        # Disable the storewide promotional offer on every app startup.
+        db.execute("INSERT INTO settings(key,value) VALUES('global_sale_enabled','0') "
+                   "ON CONFLICT(key) DO UPDATE SET value='0'")
+        db.execute("INSERT INTO settings(key,value) VALUES('global_sale_pct','0') "
+                   "ON CONFLICT(key) DO UPDATE SET value='0'")
         # shipping zones
         if not query("SELECT id FROM shipping_zones LIMIT 1", one=True):
             zones = [
