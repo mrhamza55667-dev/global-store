@@ -258,6 +258,18 @@
 </section>
 {% endif %}
 
+{% if all_products %}
+<section class="section container" id="all-products">
+  <div class="section-head">
+    <div><span class="eyebrow">Complete active catalogue</span><h2>All Products <span class="india-products-count">({{ total_products }})</span></h2><p class="india-intro">Newly added active products appear here automatically.</p></div>
+    <a class="link-arrow" href="{{ url_for('catalog.shop', sort='new') }}">Browse all products {{ ui.icon('chev',16) }}</a>
+  </div>
+  <div class="grid-products">
+    {% for p in all_products %}{{ ui.product_card(p, priority=loop.index <= 4) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if featured %}
 <section class="section container">
   <div class="section-head">
