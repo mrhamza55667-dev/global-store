@@ -53,9 +53,12 @@ def add():
                         (variant_id, product_id), one=True)
         if not variant:
             return _reply(False, "Invalid variant.", 400)
+    is_availability = p["stock_mode"] == "availability"
     stock = variant["stock"] if variant else p["stock"]
-    if stock <= 0:
+    if stock <= 0 and not is_availability:
         return _reply(False, "This item is out of stock.")
+    if is_availability:
+        stock = 10  # capped order-request quantity; supplier availability is confirmed later
     cart = get_cart(create=True)
     existing = query(
         "SELECT * FROM cart_items WHERE cart_id=? AND product_id=? "
@@ -87,10 +90,14 @@ def update():
     if qty <= 0:
         execute("DELETE FROM cart_items WHERE id=?", (item_id,))
     else:
-        stock = query("SELECT stock FROM products WHERE id=?", (item["product_id"],), one=True)["stock"]
+        product = query("SELECT stock,stock_mode FROM products WHERE id=?",
+                        (item["product_id"],), one=True)
+        stock = product["stock"]
         if item["variant_id"]:
             stock = query("SELECT stock FROM product_variants WHERE id=?",
                           (item["variant_id"],), one=True)["stock"]
+        if product["stock_mode"] == "availability":
+            stock = 10
         execute("UPDATE cart_items SET qty=? WHERE id=?", (min(qty, stock), item_id))
     if _wants_json():
         return jsonify({"ok": True, "cart_count": cart_count()})
