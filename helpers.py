@@ -87,7 +87,7 @@ DEFAULT_SETTINGS = {
     "test_otp": "258033",
     # Storewide sale. Original supplier prices stay untouched in products;
     # sale prices are derived at render/cart time from these settings.
-    "global_sale_enabled": "1",
+    "global_sale_enabled": "0",
     "global_sale_pct": "50",
     "global_sale_label": "MEGA SALE",
 }
