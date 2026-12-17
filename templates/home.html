@@ -10,9 +10,9 @@
   </div>
   <div class="container hero-inner">
     <div class="hero-copy reveal">
-      <span class="eyebrow"><span class="dot-live"></span>Worldwide marketplace · {{ total_products }} real products</span>
+      <span class="eyebrow"><span class="dot-live"></span>Explore the marketplace · discover something new</span>
       <h1 class="hero-title">Buy <span class="rotator" id="rotator">everything</span><br>from <span class="grad">every corner</span> of the world.</h1>
-      <p class="hero-sub">Genuine brands, real photos, live supplier availability — electronics, fashion, beauty, home, groceries and more. Secure checkout in your currency, shipped to 190+ countries.</p>
+      <p class="hero-sub">Explore electronics, fashion, beauty, home, groceries and more in one place. Compare product details, browse curated collections and shop with the currency that suits you.</p>
       <form class="hero-search" action="{{ url_for('catalog.search') }}" role="search">
         <span>{{ ui.icon('search', 20) }}</span>
         <input type="search" name="q" placeholder="Search products, brands and categories…" aria-label="Search">
@@ -26,9 +26,9 @@
       </div>
     </div>
     <div class="hero-art reveal" aria-hidden="true">
-      <div class="hero-card hc-1">{{ ui.icon('truck', 22) }}<b>Free shipping</b><span>over {{ usd_money(settings.free_shipping_over|int) }}</span></div>
-      <div class="hero-card hc-2">{{ ui.icon('shield', 22) }}<b>Secure pay</b><span>Stripe · PayPal</span></div>
-      <div class="hero-card hc-3">{{ ui.icon('globe', 22) }}<b>190+ countries</b><span>local currencies</span></div>
+      <div class="hero-card hc-1">{{ ui.icon('layers', 22) }}<b>Many categories</b><span>all in one store</span></div>
+      <div class="hero-card hc-2">{{ ui.icon('credit-card', 22) }}<b>Checkout options</b><span>shown at checkout</span></div>
+      <div class="hero-card hc-3">{{ ui.icon('globe', 22) }}<b>Multi-currency</b><span>choose your currency</span></div>
       <div class="hero-plate">
         {% if featured %}
         {% set hero_img = featured[0].image or '/static/img/placeholder.svg' %}
@@ -53,8 +53,7 @@
       </div>
       <span class="sale-banner-kicker">Limited time · storewide</span>
       <h2>{{ settings.site_name }} {{ sale.label }} — {{ sale.pct }}% OFF EVERYTHING!</h2>
-      <p>Every category, every product. Real supplier prices, now half off — the
-      discount applies automatically in your cart and at checkout.</p>
+      <p>Explore current offers across the store. Any applicable discount is shown with the product price and in your cart before checkout.</p>
       <div class="sale-banner-tags">
         <span>Boys &amp; Men</span><span>Girls &amp; Women</span><span>Kids</span>
         <span>Jewellery</span><span>Electronics</span><span>Home &amp; Kitchen</span>
@@ -71,10 +70,10 @@
 
 <div class="trustbar">
   <div class="container trust-row">
-    <div>{{ ui.icon('truck') }}<span><b>Worldwide delivery</b> · tracked to your door</span></div>
-    <div>{{ ui.icon('shield') }}<span><b>Buyer protection</b> · encrypted checkout</span></div>
-    <div>{{ ui.icon('star') }}<span><b>Verified reviews</b> · from real buyers</span></div>
-    <div>{{ ui.icon('globe') }}<span><b>Multi-currency</b> · pay in yours</span></div>
+    <div>{{ ui.icon('grid') }}<span><b>Curated categories</b> · browse with ease</span></div>
+    <div>{{ ui.icon('search') }}<span><b>Easy discovery</b> · search products</span></div>
+    <div>{{ ui.icon('credit-card') }}<span><b>Checkout details</b> · review before paying</span></div>
+    <div>{{ ui.icon('globe') }}<span><b>Multi-currency</b> · choose yours</span></div>
   </div>
 </div>
 
@@ -229,11 +228,8 @@
 
 <section class="newsletter">
   <div class="container newsletter-inner">
-    <div><h2>Join the world list</h2><p>Early access to drops, deals and new categories. No spam.</p></div>
-    <form class="newsletter-form" onsubmit="event.preventDefault();this.reset();window.gsToast('Subscribed — welcome!','success')">
-      <input type="email" placeholder="you@email.com" required aria-label="Email">
-      <button class="btn btn-primary" type="submit">Subscribe</button>
-    </form>
+    <div><h2>Need a hand choosing?</h2><p>Contact our support team for help with products, orders or checkout.</p></div>
+    <a class="btn btn-primary" href="mailto:{{ settings.support_email }}">Contact support {{ ui.icon('chev',16) }}</a>
   </div>
 </section>
 {% endblock %}
