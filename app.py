@@ -122,6 +122,8 @@ def ensure_defaults(app):
         ensure_taxonomy(db)
         from iphone_catalog import seed_iphone_catalog
         seed_iphone_catalog(db)
+        from samsung_catalog import seed_samsung_catalog
+        seed_samsung_catalog(db)
         # Add cultural catalogue records only; never modify storefront templates or styling.
         try:
             seed_south_asian_cultural_catalog(db)
