@@ -60,6 +60,8 @@
       {% endif %}
       {% if p.source == 'sample' %}
         <span class="badge badge-sample badge-static">Sample listing</span>
+      {% elif p.stock_mode == 'availability' %}
+        <span class="badge badge-in badge-static">Available to order · confirmation required</span>
       {% elif p.stock > 0 %}
         <span class="badge badge-in badge-static">{{ t('in_stock') }}</span>
       {% else %}
@@ -108,8 +110,8 @@
           {% set v_base = v.price_cents if v.price_cents is not none else p.base_price_cents %}
           <option value="{{ v.id }}" data-price="{{ sale_price(v_base) }}"
                   data-original-price="{{ v_base }}"
-                  data-stock="{{ v.stock }}" {{ 'disabled' if v.stock <= 0 }}>
-            {{ v.name }}: {{ v.value }}{% if v.stock <= 0 %} (sold out){% endif %}
+                  data-stock="{{ v.stock }}" {{ 'disabled' if v.stock <= 0 and p.stock_mode != 'availability' }}>
+            {{ v.name }}: {{ v.value }}{% if v.stock <= 0 and p.stock_mode != 'availability' %} (sold out){% endif %}
           </option>
         {% endfor %}
       </select>
@@ -118,11 +120,11 @@
       <div class="qty-row">
         <div class="qty" data-qty>
           <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease">−</button>
-          <input type="number" name="qty" value="1" min="1" max="{{ p.stock or 1 }}" aria-label="Quantity">
+          <input type="number" name="qty" value="1" min="1" max="{{ 10 if p.stock_mode == 'availability' else (p.stock or 1) }}" aria-label="Quantity">
           <button type="button" class="qty-btn" data-step="1" aria-label="Increase">+</button>
         </div>
-        <button class="btn btn-primary btn-lg" type="submit" {{ 'disabled' if p.stock <= 0 }}>{{ t('add_to_cart') }}</button>
-        <button class="btn btn-dark btn-lg buy-now" type="button" {{ 'disabled' if p.stock <= 0 }}>{{ t('buy_now') }}</button>
+        <button class="btn btn-primary btn-lg" type="submit" {{ 'disabled' if p.stock <= 0 and p.stock_mode != 'availability' }}>{{ t('add_to_cart') }}</button>
+        <button class="btn btn-dark btn-lg buy-now" type="button" {{ 'disabled' if p.stock <= 0 and p.stock_mode != 'availability' }}>{{ t('buy_now') }}</button>
       </div>
       <button class="btn btn-ghost w-full wish-btn" type="button" data-wish="{{ p.id }}">
         {{ ui.icon('heart',18) }} Add to wishlist
@@ -135,6 +137,7 @@
       <div>{{ ui.icon('check') }}<span><b>Returns</b><br>30-day easy returns</span></div>
     </div>
 
+    {% if p.stock_mode == 'availability' %}<p class="pdp-note">Order request accepted. Supplier stock, final delivery cost and dispatch date must be confirmed before payment is captured.</p>{% endif %}
     {% if p.shipping_note %}<p class="pdp-note">{{ p.shipping_note }}</p>{% endif %}
     <p class="pdp-source">Source: <span>{{ p.source }}</span>{% if p.source_id %} · ID {{ p.source_id }}{% endif %}</p>
   </div>
