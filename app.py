@@ -367,7 +367,8 @@ def create_app():
     from cart import bp as cart_bp
     from checkout import bp as checkout_bp
     from admin import bp as admin_bp
-    for bp in (auth_bp, catalog_bp, cart_bp, checkout_bp, admin_bp):
+    from marketplace import bp as marketplace_bp
+    for bp in (auth_bp, catalog_bp, cart_bp, checkout_bp, admin_bp, marketplace_bp):
         app.register_blueprint(bp)
 
     CSRF_EXEMPT = {"checkout.stripe_webhook"}
