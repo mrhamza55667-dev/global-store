@@ -688,17 +688,24 @@ with app.test_client() as a:
     check("partial refund proportionally restores redeemed points",
           partial_restore["points"] == 5)
 
-    # Completing the remaining refund reconciles only the outstanding points.
-    t = token(a, f"/admin/orders/{oid}")
-    a.post(f"/admin/orders/{oid}", data={"csrf_token": t, "action": "status",
-                                         "status": "refunded"})
+    # A second, distinct return can record the remaining amount and complete
+    # the full refund without issuing a second reversal for prior points.
+    with app.app_context():
+        ret2_id = execute("INSERT INTO returns(order_id,user_id,reason) VALUES(?,?,?)",
+                          (oid, uid, "Remaining order items"))
+    t = token(a, "/admin/returns")
+    full = a.post("/admin/returns", data={"csrf_token": t, "id": str(ret2_id),
+        "status": "refunded", "refund_amount": "132.98"})
     with app.app_context():
         reversal = query("""SELECT COALESCE(SUM(-points),0) points FROM loyalty_ledger
             WHERE order_id=? AND entry_type='reversal'""", (oid,), one=True)
         restored = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
             WHERE order_id=? AND entry_type='redeem_refund'""", (oid,), one=True)
-    check("full refund reconciles remaining earned points once", reversal["points"] == 20)
+        final_order = query("SELECT status FROM orders WHERE id=?", (oid,), one=True)
+    check("full refund reconciles remaining earned points once",
+          full.status_code == 302 and reversal["points"] == 20)
     check("full refund restores all redeemed points once", restored["points"] == 10)
+    check("cumulative confirmed refunds mark order refunded", final_order["status"] == "refunded")
 
 print(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
 if FAILS:
