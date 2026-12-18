@@ -650,21 +650,55 @@ with app.test_client() as a:
     check("sale badge returns after re-enable",
           b"pcard-sale" in c.get("/shop").data)
 
-    # Fully refunded live orders reverse previously earned loyalty points once.
+    # Loyalty redemption is capped at half the item subtotal and is
+    # refunded proportionally when a partial refund is confirmed.
     with app.app_context():
         execute("""INSERT OR IGNORE INTO loyalty_ledger
             (user_id,order_id,points,entry_type,reference_key,note)
             VALUES(?,?,20,'earn',?,'Test earned points')""",
             (uid, oid, f"order:{oid}:earn"))
+        execute("UPDATE orders SET loyalty_points_redeemed=10 WHERE id=?", (oid,))
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?, -10,'redeem',?,'Test redeemed points')""",
+            (uid, oid, f"order:{oid}:redeem"))
+        from checkout import compute
+        sample = compute({"items":[{"unit_price_cents":10000,"original_unit_price_cents":10000,
+            "product_currency":"USD","qty":1}], "sale":None}, "US", loyalty_points=9999)
+    check("loyalty redemption capped at 50 percent of item subtotal",
+          sample["loyalty_points"] == 5000 and sample["loyalty_discount_usd"] == 5000)
+
+    t = token(a, "/admin/returns")
+    partial = a.post("/admin/returns", data={"csrf_token": t, "id": str(ret_id),
+        "status": "refunded", "refund_amount": "132.99"})
+    with app.app_context():
+        partial_row = query("SELECT refund_amount_cents,status FROM returns WHERE id=?",
+                            (ret_id,), one=True)
+        partial_reversal = query("""SELECT COALESCE(SUM(-points),0) points
+            FROM loyalty_ledger WHERE order_id=? AND entry_type='reversal'""",
+            (oid,), one=True)
+        partial_restore = query("""SELECT COALESCE(SUM(points),0) points
+            FROM loyalty_ledger WHERE order_id=? AND entry_type='redeem_refund'""",
+            (oid,), one=True)
+    check("partial refund is recorded in order currency",
+          partial.status_code == 302 and partial_row["status"] == "refunded"
+          and partial_row["refund_amount_cents"] == 13299)
+    check("partial refund proportionally reverses earned points",
+          partial_reversal["points"] == 10)
+    check("partial refund proportionally restores redeemed points",
+          partial_restore["points"] == 5)
+
+    # Completing the remaining refund reconciles only the outstanding points.
     t = token(a, f"/admin/orders/{oid}")
     a.post(f"/admin/orders/{oid}", data={"csrf_token": t, "action": "status",
                                          "status": "refunded"})
     with app.app_context():
-        reversal = query("""SELECT points FROM loyalty_ledger
-            WHERE order_id=? AND reference_key=?""",
-            (oid, f"order:{oid}:refund-reversal"), one=True)
-    check("refunded order reverses loyalty points once",
-          bool(reversal) and reversal["points"] == -20)
+        reversal = query("""SELECT COALESCE(SUM(-points),0) points FROM loyalty_ledger
+            WHERE order_id=? AND entry_type='reversal'""", (oid,), one=True)
+        restored = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
+            WHERE order_id=? AND entry_type='redeem_refund'""", (oid,), one=True)
+    check("full refund reconciles remaining earned points once", reversal["points"] == 20)
+    check("full refund restores all redeemed points once", restored["points"] == 10)
 
 print(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
 if FAILS:
