@@ -13,7 +13,7 @@ os.environ["ADMIN_PASSWORD"] = "AdminStrongPass123"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import app
-from db import query
+from db import execute, query
 
 TOKEN = re.compile(rb'name="csrf_token" value="([^"]+)"')
 
@@ -91,6 +91,26 @@ def run():
         product = query("SELECT id,is_active FROM products WHERE id=?",
                         (product["id"],), one=True)
     assert product["is_active"] == 1
+
+    # Seller proceeds are recorded once, and only after verified live payment.
+    with app.app_context():
+        order_id = execute("""INSERT INTO orders
+            (order_no,user_id,email,status,payment_mode,total_cents,currency)
+            VALUES('SELLERTEST0001',?,?,'pending_payment','live',2500,'USD')""",
+            (profile["user_id"], email))
+        execute("""INSERT INTO order_items
+            (order_id,product_id,name,qty,unit_price_cents,total_cents,seller_id,
+             commission_pct,seller_net_cents)
+            VALUES(?,?,?,1,2500,2500,?,10,2250)""",
+            (order_id, product["id"], "Seller Test Headphones", profile["id"]))
+        execute("""INSERT INTO payments(order_id,provider,status,amount_cents,currency)
+            VALUES(?,'stripe','created',2500,'USD')""", (order_id,))
+        from checkout import mark_order_paid
+        mark_order_paid("SELLERTEST0001", "stripe", "pi_seller_test")
+        mark_order_paid("SELLERTEST0001", "stripe", "pi_seller_test")
+        ledger = query("""SELECT COUNT(*) n, SUM(amount_cents) total FROM seller_ledger
+            WHERE order_id=? AND seller_id=?""", (order_id, profile["id"]), one=True)
+    assert ledger["n"] == 1 and ledger["total"] == 2250
     print("Seller centre integration: PASS")
 
 
