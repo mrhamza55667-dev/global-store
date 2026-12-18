@@ -2,6 +2,7 @@
 taxes, currencies, returns, settings, imports."""
 import json
 import re
+from decimal import Decimal, InvalidOperation
 
 from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template,
                     request, url_for)
@@ -10,7 +11,7 @@ import db as dbmod
 from checkout import normalize_expiry
 from db import execute, get_db, query
 from helpers import (admin_required, all_categories, all_settings, category_tree,
-                     category_product_count, convert_cents, display_currency,
+                     category_product_count, convert_cents, currency_decimals, display_currency,
                      get_setting, log_action, main_categories, set_setting,
                      validate_csrf)
 from importers import (STORES, fetch_shopify, map_category, normalise_shopify,
@@ -632,6 +633,50 @@ def currencies():
     return render_template("admin/currencies.html", currencies=rows, settings=all_settings())
 
 
+def _record_loyalty_refund(order, cumulative_refund):
+    """Reverse earned points and restore redeemed points proportionally.
+
+    cumulative_refund is the total confirmed refund amount in the order currency.
+    This records accounting only; the actual gateway refund must already have
+    been completed outside this app.
+    """
+    if not order or not order["user_id"] or order["payment_mode"] != "live":
+        return
+    total = max(0, int(order["total_cents"] or 0))
+    cumulative = max(0, min(int(cumulative_refund or 0), total))
+    if total <= 0:
+        return
+    earned_row = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
+        WHERE order_id=? AND entry_type='earn'""", (order["id"],), one=True)
+    earned = max(0, int(earned_row["points"] or 0))
+    reversed_row = query("""SELECT COALESCE(SUM(-points),0) points FROM loyalty_ledger
+        WHERE order_id=? AND entry_type='reversal'""", (order["id"],), one=True)
+    already_reversed = max(0, int(reversed_row["points"] or 0))
+    target_reversal = earned if cumulative >= total else (earned * cumulative // total)
+    delta = max(0, target_reversal - already_reversed)
+    if delta:
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?,?,'reversal',?,?)""",
+            (order["user_id"], order["id"], -delta,
+             f"order:{order['id']}:refund-earned:{cumulative}",
+             "Earned points reversed proportionally to confirmed refund"))
+
+    redeemed = max(0, int(order["loyalty_points_redeemed"] or 0))
+    restored_row = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
+        WHERE order_id=? AND entry_type='redeem_refund'""", (order["id"],), one=True)
+    already_restored = max(0, int(restored_row["points"] or 0))
+    target_restore = redeemed if cumulative >= total else (redeemed * cumulative // total)
+    restore = max(0, target_restore - already_restored)
+    if restore:
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?,?,'redeem_refund',?,?)""",
+            (order["user_id"], order["id"], restore,
+             f"order:{order['id']}:refund-redeem:{cumulative}",
+             "Redeemed points restored proportionally to confirmed refund"))
+
+
 # --------------------------------------------------------------------------- #
 # Returns / reviews
 # --------------------------------------------------------------------------- #
@@ -642,15 +687,42 @@ def returns():
         _csrf()
         rid = request.form.get("id", type=int)
         new = request.form.get("status")
-        if new in ("requested", "approved", "rejected", "refunded"):
+        ret = query("SELECT * FROM returns WHERE id=?", (rid,), one=True)
+        if not ret:
+            abort(404)
+        if new in ("requested", "approved", "rejected"):
             execute("UPDATE returns SET status=? WHERE id=?", (new, rid))
-            if new == "refunded":
-                r = query("SELECT * FROM returns WHERE id=?", (rid,), one=True)
-                if r:
-                    execute("UPDATE orders SET status='refunded' WHERE id=?", (r["order_id"],))
             flash("Return updated.", "success")
+        elif new == "refunded":
+            order = query("SELECT * FROM orders WHERE id=?", (ret["order_id"],), one=True)
+            if not order or order["payment_mode"] != "live" or order["status"] in ("pending_payment", "cancelled"):
+                flash("Only paid live orders can have a refund recorded.", "error")
+                return redirect(url_for("admin.returns"))
+            try:
+                amount = Decimal((request.form.get("refund_amount") or "").strip())
+                decimals = currency_decimals(order["currency"])
+                multiplier = Decimal(10) ** decimals
+                refund_minor = int((amount * multiplier).quantize(Decimal("1")))
+            except (InvalidOperation, ValueError):
+                refund_minor = 0
+            if amount <= 0 or refund_minor <= 0:
+                flash("Enter the refund amount already processed by the payment gateway.", "error")
+                return redirect(url_for("admin.returns"))
+            previous = query("""SELECT COALESCE(SUM(refund_amount_cents),0) amount
+                FROM returns WHERE order_id=? AND status='refunded' AND id<>?""",
+                (order["id"], rid), one=True)["amount"]
+            if int(previous) + refund_minor > int(order["total_cents"]):
+                flash("Refund total cannot exceed the amount paid for this order.", "error")
+                return redirect(url_for("admin.returns"))
+            execute("UPDATE returns SET status='refunded',refund_amount_cents=? WHERE id=?",
+                    (refund_minor, rid))
+            cumulative = int(previous) + refund_minor
+            _record_loyalty_refund(order, cumulative)
+            if cumulative >= int(order["total_cents"]):
+                execute("UPDATE orders SET status='refunded' WHERE id=?", (order["id"],))
+            flash("Refund record saved and loyalty points reconciled. Gateway payment is not issued by this action.", "success")
         return redirect(url_for("admin.returns"))
-    rows = query("""SELECT r.*, o.order_no, o.total_cents, u.email FROM returns r
+    rows = query("""SELECT r.*, o.order_no, o.total_cents, o.currency, u.email FROM returns r
                     JOIN orders o ON o.id=r.order_id JOIN users u ON u.id=r.user_id
                     ORDER BY r.id DESC""")
     return render_template("admin/returns.html", returns=rows, settings=all_settings())
