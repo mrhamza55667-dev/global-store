@@ -38,7 +38,7 @@
       <form method="post" class="inline-form">
         {{ ui.csrf() }}<input type="hidden" name="action" value="status">
         <select name="status">
-          {% set admin_states = ['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'] %}
+          {% set admin_states = ['pending_payment','paid','processing','shipped','delivered','cancelled'] %}
           {% for s in admin_states %}
             <option value="{{ s }}" {{ 'selected' if order.status==s }}>{{ s|replace('_',' ')|title }}</option>
           {% endfor %}
