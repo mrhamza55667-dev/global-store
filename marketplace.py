@@ -81,6 +81,68 @@ def seller_home():
                            counts=counts, ledger=ledger)
 
 
+@bp.route("/seller/orders")
+@login_required
+def seller_orders():
+    profile = _seller()
+    if not profile:
+        return redirect(url_for("marketplace.seller_apply"))
+    orders = query("""SELECT o.id,o.order_no,o.status,o.currency,o.created_at,
+        COUNT(oi.id) AS line_count,SUM(oi.total_cents) AS seller_subtotal
+        FROM orders o JOIN order_items oi ON oi.order_id=o.id
+        WHERE oi.seller_id=? AND o.payment_mode='live'
+        GROUP BY o.id ORDER BY o.id DESC LIMIT 100""", (profile["id"],))
+    return render_template("seller/orders.html", seller=profile, orders=orders)
+
+
+@bp.route("/seller/orders/<order_no>", methods=["GET", "POST"])
+@login_required
+def seller_order_detail(order_no):
+    profile = _seller()
+    if not profile:
+        return redirect(url_for("marketplace.seller_apply"))
+    order = query("""SELECT o.id,o.order_no,o.status,o.currency,o.created_at,
+        o.carrier,o.tracking_no
+        FROM orders o WHERE o.order_no=? AND o.payment_mode='live'
+        AND EXISTS (SELECT 1 FROM order_items x WHERE x.order_id=o.id AND x.seller_id=?)""",
+        (order_no, profile["id"]), one=True)
+    if not order:
+        abort(404)
+    if request.method == "POST":
+        from helpers import validate_csrf
+        validate_csrf()
+        status = (request.form.get("event_status") or "").strip().lower()
+        description = (request.form.get("description") or "").strip()
+        location = (request.form.get("location") or "").strip()
+        carrier = (request.form.get("carrier") or "").strip()
+        tracking = (request.form.get("tracking_no") or "").strip()
+        allowed = ("processing", "packed", "handed_to_carrier", "in_transit",
+                   "out_for_delivery", "delivered", "exception")
+        if (status not in allowed or not description or len(description) > 500
+                or len(location) > 160 or len(carrier) > 80 or len(tracking) > 120):
+            flash("Shipment update details check karein.", "error")
+            return redirect(url_for("marketplace.seller_order_detail", order_no=order_no))
+        # Only the seller's own line items are visible. Customer address, email,
+        # payment data and other sellers' lines are deliberately excluded.
+        execute("""INSERT INTO shipment_events
+            (order_id,status,description,location,source,created_by)
+            VALUES(?,?,?,?, 'seller_manual', ?)""",
+            (order["id"], status, description, location, g.user["id"]))
+        if carrier or tracking:
+            execute("UPDATE orders SET carrier=?,tracking_no=? WHERE id=?",
+                    (carrier or order["carrier"], tracking or order["tracking_no"], order["id"]))
+        log_action("seller_shipment_event", f"seller={profile['id']};order={order_no};status={status}")
+        flash("Shipment timeline update customer ko show ho gayi.", "success")
+        return redirect(url_for("marketplace.seller_order_detail", order_no=order_no))
+    items = query("""SELECT id,name,variant_label,qty,unit_price_cents,total_cents,currency
+        FROM order_items WHERE order_id=? AND seller_id=? ORDER BY id""",
+        (order["id"], profile["id"]))
+    events = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC",
+                   (order["id"],))
+    return render_template("seller/order_detail.html", seller=profile, order=order,
+                           items=items, events=events)
+
+
 @bp.route("/seller/products/new", methods=["GET", "POST"])
 @login_required
 def seller_product_new():
