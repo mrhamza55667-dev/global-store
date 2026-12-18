@@ -424,6 +424,17 @@ def order_detail(oid):
                        "cancelled", "refunded")
             if new in allowed:
                 execute("UPDATE orders SET status=? WHERE id=?", (new, oid))
+                # Reverse earned rewards only when an order is fully refunded.
+                # A unique reference makes repeated admin saves idempotent.
+                if new == "refunded" and order["user_id"] and order["payment_mode"] == "live":
+                    earned = query("""SELECT points FROM loyalty_ledger
+                        WHERE order_id=? AND entry_type='earn' ORDER BY id LIMIT 1""",
+                        (oid,), one=True)
+                    if earned and earned["points"] > 0:
+                        execute("""INSERT OR IGNORE INTO loyalty_ledger
+                            (user_id,order_id,points,entry_type,reference_key,note)
+                            VALUES(?,?,?,'reversal',?,'Order fully refunded')""",
+                            (order["user_id"], oid, -earned["points"], f"order:{oid}:refund-reversal"))
                 log_action("admin_order_status", f"{order['order_no']}->{new}")
                 flash("Order status updated.", "success")
         elif action == "tracking":
