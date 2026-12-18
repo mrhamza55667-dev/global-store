@@ -111,6 +111,31 @@ def run():
         ledger = query("""SELECT COUNT(*) n, SUM(amount_cents) total FROM seller_ledger
             WHERE order_id=? AND seller_id=?""", (order_id, profile["id"]), one=True)
     assert ledger["n"] == 1 and ledger["total"] == 2250
+
+    # Seller order centre lists only this seller's paid live orders and allows
+    # audited fulfilment updates without exposing customer/payment details.
+    order_list = seller.get("/seller/orders")
+    assert order_list.status_code == 200 and b"SELLERTEST0001" in order_list.data
+    assert b"customer" not in order_list.data.lower()
+    t = token(seller, "/seller/orders/SELLERTEST0001")
+    detail = seller.get("/seller/orders/SELLERTEST0001")
+    assert detail.status_code == 200 and b"Seller Test Headphones" in detail.data
+    assert b"shipping_address" not in detail.data and b"payment" not in detail.data.lower()
+    updated = seller.post("/seller/orders/SELLERTEST0001", data={
+        "csrf_token": t, "event_status": "in_transit",
+        "description": "Parcel handed to delivery partner",
+        "location": "Lahore", "carrier": "Test Courier",
+        "tracking_no": "TRACK-SELLER-001"
+    })
+    assert updated.status_code == 302
+    with app.app_context():
+        event = query("""SELECT * FROM shipment_events WHERE order_id=?
+            ORDER BY id DESC LIMIT 1""", (order_id,), one=True)
+        saved = query("SELECT carrier,tracking_no FROM orders WHERE id=?",
+                      (order_id,), one=True)
+    assert event and event["status"] == "in_transit"
+    assert event["source"] == "seller_manual"
+    assert saved["carrier"] == "Test Courier" and saved["tracking_no"] == "TRACK-SELLER-001"
     print("Seller centre integration: PASS")
 
 
