@@ -428,6 +428,13 @@ def init_db():
                    "INTEGER NOT NULL DEFAULT 0")
     if "sale_pct" not in ocols:
         db.execute("ALTER TABLE orders ADD COLUMN sale_pct INTEGER NOT NULL DEFAULT 0")
+    if "loyalty_points_redeemed" not in ocols:
+        db.execute("ALTER TABLE orders ADD COLUMN loyalty_points_redeemed INTEGER NOT NULL DEFAULT 0")
+    if "loyalty_discount_cents" not in ocols:
+        db.execute("ALTER TABLE orders ADD COLUMN loyalty_discount_cents INTEGER NOT NULL DEFAULT 0")
+    rcols = {r["name"] for r in db.execute("PRAGMA table_info(returns)")}
+    if "refund_amount_cents" not in rcols:
+        db.execute("ALTER TABLE returns ADD COLUMN refund_amount_cents INTEGER NOT NULL DEFAULT 0")
     oicols = {r["name"] for r in db.execute("PRAGMA table_info(order_items)")}
     if "seller_id" not in oicols:
         db.execute("ALTER TABLE order_items ADD COLUMN seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL")
