@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS loyalty_ledger (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_loyalty_user ON loyalty_ledger(user_id, id DESC);
-""
+"""
 
 
 def _using_turso():
