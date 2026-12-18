@@ -80,6 +80,11 @@ IPADS = [
     ("iPad mini 6th Generation", 349),
 ]
 
+# Verified model-specific product photography (direct image files).
+MODEL_IMAGES = {
+    "Xiaomi 17 Ultra": "https://res.plaisio.gr/c_limit%2Cf_auto%2Cw_2048%2Cq_75/d_Shared%3ANotFound%3Aproduct-notfound.jpg/Shared/Product/Images/5076048.jpg",
+}
+
 BRAND_URLS = {
     "Xiaomi": "https://www.mi.com/global/",
     "Redmi": "https://www.mi.com/global/",
@@ -132,9 +137,16 @@ def _seed_collection(db, brand, models, slug, title, parent_id, url, tablet=Fals
                  0,1,"Supplier stock, warranty and delivery are confirmed before payment.",
                  5,14,"catalogue",url))
             pid = cur.lastrowid
-        # Preserve model-specific real product photos already stored in the catalogue.
-        # Do not replace them with one generic illustration. Missing photos remain
-        # visibly unavailable until a verified model photo is added.
+        # Preserve existing photos, and set only verified model-specific image files.
+        image_url = MODEL_IMAGES.get(name)
+        if image_url:
+            image_row = query("SELECT id FROM product_images WHERE product_id=? ORDER BY sort,id LIMIT 1", (pid,), one=True)
+            if image_row:
+                db.execute("UPDATE product_images SET url=?, alt=? WHERE id=?",
+                           (image_url, f"{name} product photo", image_row["id"]))
+            else:
+                db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
+                           (pid, image_url, f"{name} product photo"))
         for sort, value in enumerate(["128GB","256GB","512GB"] if not tablet else ["128GB","256GB","512GB","1TB"]):
             db.execute("""INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind)
                           VALUES(?,?,?,?,?)""", (pid,"Storage",value,sort,"other"))
