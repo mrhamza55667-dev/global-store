@@ -455,6 +455,19 @@ def order_detail(oid):
                     (order_id,status,description,location,source,created_by)
                     VALUES(?,?,?,?, 'manual', ?)""",
                     (oid, event_status, description, location, g.user["id"]))
+                if order["whatsapp_opt_in"]:
+                    try:
+                        shipping = json.loads(order["shipping_address"] or "{}")
+                        phone = re.sub(r"[^0-9+]", "", shipping.get("phone") or "")
+                        if re.fullmatch(r"\\+[1-9][0-9]{7,14}", phone):
+                            execute("""INSERT OR IGNORE INTO notification_outbox
+                                (order_id,recipient,template_key,payload)
+                                VALUES(?,?, 'shipment_update', ?)""",
+                                (oid, phone, json.dumps({"order_no": order["order_no"],
+                                 "status": event_status, "description": description,
+                                 "location": location})))
+                    except Exception:
+                        log_action("whatsapp_queue_error", order["order_no"])
                 log_action("shipment_event_added", f"order={order['order_no']};status={event_status}")
                 flash("Shipment update added to the customer timeline.", "success")
         return redirect(url_for("admin.order_detail", oid=oid))
