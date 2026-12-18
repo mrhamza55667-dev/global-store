@@ -15,14 +15,14 @@ import uuid
 import requests
 from flask import Flask
 
-import config as app_config
+from config import Config
 from db import close_db, execute, init_db, query
 from helpers import money
 
 # Minimal worker app: do not import the storefront's global app, because its
 # startup bootstrap intentionally resets some presentation settings.
 app = Flask(__name__)
-app.config.from_object(app_config)
+app.config.from_object(Config)
 app.teardown_appcontext(close_db)
 
 
