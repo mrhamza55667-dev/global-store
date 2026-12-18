@@ -38,6 +38,10 @@
               {% for code, name in countries %}<option value="{{ code }}" {{ 'selected' if code == country }}>{{ name }}</option>{% endfor %}
             </select>
           </label>
+          <label class="full" style="display:flex;gap:10px;align-items:flex-start">
+            <input type="checkbox" name="whatsapp_opt_in" value="1" style="width:auto;margin-top:4px">
+            <span>Send me order and delivery updates on WhatsApp. I agree to receive transactional messages and can opt out later.</span>
+          </label>
         </div>
       </section>
 
