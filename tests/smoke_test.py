@@ -567,6 +567,19 @@ with app.test_client() as a:
         trk = query("SELECT carrier,tracking_no FROM orders WHERE id=?", (oid,), one=True)
     check("admin tracking update", trk["carrier"] == "DHL" and trk["tracking_no"] == "DHL123")
 
+    t = token(a, f"/admin/orders/{oid}")
+    ev = a.post(f"/admin/orders/{oid}", data={"csrf_token": t, "action": "shipment_event",
+        "event_status": "in_transit", "description": "Parcel scanned at sorting facility",
+        "location": "Lahore"})
+    with app.app_context():
+        event = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC",
+                      (oid,), one=True)
+    check("admin adds shipment timeline event", ev.status_code == 302 and event
+          and event["status"] == "in_transit" and event["source"] == "manual")
+    customer_order = c.get("/orders/GSTEST0001")
+    check("customer sees shipment timeline event",
+          customer_order.status_code == 200 and b"Parcel scanned at sorting facility" in customer_order.data)
+
     t = token(a, "/admin/returns")
     a.post("/admin/returns", data={"csrf_token": t, "id": str(ret_id), "status": "approved"})
     with app.app_context():
