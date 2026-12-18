@@ -240,10 +240,10 @@ with app.test_client() as c:
         oid = execute(
             """INSERT INTO orders(order_no,user_id,email,status,subtotal_cents,shipping_cents,
                  tax_cents,discount_cents,total_cents,currency,shipping_address,shipping_zone,
-                 tracking_no,carrier,paid_at)
+                 tracking_no,carrier,paid_at,whatsapp_opt_in)
                VALUES('GSTEST0001',?,?,'shipped',25998,599,0,0,26597,'USD',?,'United States',
-                 '1Z999','UPS',datetime('now'))""",
-            (uid, email, '{"full_name":"Smoke Buyer","line1":"1 Main St","city":"NY","country":"US"}'))
+                 '1Z999','UPS',datetime('now'),1)""",
+            (uid, email, '{"full_name":"Smoke Buyer","line1":"1 Main St","city":"NY","country":"US","phone":"+923001234567"}'))
         execute("""INSERT INTO order_items(order_id,product_id,name,variant_label,qty,
                      unit_price_cents,total_cents) VALUES(?,?,?,?,2,12999,25998)""",
                 (oid, pid, "Test Headphones", "Black"))
@@ -593,6 +593,11 @@ with app.test_client() as a:
     customer_order = c.get("/orders/GSTEST0001")
     check("customer sees shipment timeline event",
           customer_order.status_code == 200 and b"Parcel scanned at sorting facility" in customer_order.data)
+    with app.app_context():
+        queued = query("""SELECT * FROM notification_outbox
+            WHERE order_id=? AND template_key='shipment_update'""", (oid,), one=True)
+    check("WhatsApp shipment update queued only for opted-in order",
+          bool(queued) and queued["recipient"] == "+923001234567" and queued["status"] == "queued")
 
     t = token(a, "/admin/returns")
     a.post("/admin/returns", data={"csrf_token": t, "id": str(ret_id), "status": "approved"})
