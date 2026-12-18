@@ -76,7 +76,7 @@ def run():
     assert admin.post(f"/admin/sellers/{profile['id']}/review",
         data={"csrf_token": t, "status": "suspended"}).status_code == 302
     with app.app_context():
-        product = query("SELECT is_active,moderation_status FROM products WHERE id=?",
+        product = query("SELECT id,is_active,moderation_status FROM products WHERE id=?",
                         (product["id"],), one=True)
     assert product["is_active"] == 0 and product["moderation_status"] == "approved"
 
