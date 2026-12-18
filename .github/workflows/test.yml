@@ -26,3 +26,5 @@ jobs:
         run: python tests/smoke_test.py
       - name: Run seller centre integration tests
         run: python tests/seller_smoke_test.py
+      - name: Run admin loyalty integration tests
+        run: python tests/loyalty_admin_smoke_test.py
