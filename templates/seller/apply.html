@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Become a Seller — GLOBAL STORE{% endblock %}
+{% block content %}
+<section class="container section-pad" style="max-width:760px">
+  <span class="eyebrow">GLOBAL STORE PARTNERS</span><h1>Open your seller store</h1>
+  <p>Submit your store details for review. Your products will not be published until your seller account and each listing are approved.</p>
+  <form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Store name<input name="store_name" minlength="3" maxlength="80" required></label>
+    <label>About your store<textarea name="description" maxlength="1000" rows="4"></textarea></label>
+    <button class="btn btn-primary" type="submit">Submit seller application</button>
+  </form>
+</section>
+{% endblock %}

@@ -22,6 +22,7 @@
       {% endif %}
       <div class="sum-row"><span>Shipping ({{ order.shipping_zone }})</span><span>{{ money(order.shipping_cents, order.currency) }}</span></div>
       <div class="sum-row"><span>Tax</span><span>{{ money(order.tax_cents, order.currency) }}</span></div>
+      {% if order.loyalty_discount_cents %}<div class="sum-row"><span>Loyalty points ({{ order.loyalty_points_redeemed }})</span><span>−{{ money(order.loyalty_discount_cents, order.currency) }}</span></div>{% endif %}
       {% if order.discount_cents %}<div class="sum-row"><span>Discount ({{ order.coupon_code }})</span><span>−{{ money(order.discount_cents, order.currency) }}</span></div>{% endif %}
       <div class="sum-total"><span>Total</span><b>{{ money(order.total_cents, order.currency) }}</b></div>
     </div>
@@ -38,7 +39,7 @@
       <form method="post" class="inline-form">
         {{ ui.csrf() }}<input type="hidden" name="action" value="status">
         <select name="status">
-          {% set admin_states = ['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'] %}
+          {% set admin_states = ['pending_payment','paid','processing','shipped','delivered','cancelled'] %}
           {% for s in admin_states %}
             <option value="{{ s }}" {{ 'selected' if order.status==s }}>{{ s|replace('_',' ')|title }}</option>
           {% endfor %}
@@ -52,6 +53,27 @@
         <label>Tracking number<input type="text" name="tracking_no" value="{{ order.tracking_no }}"></label>
         <button class="btn btn-dark btn-sm" type="submit">Save tracking</button>
       </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Add shipment update</h2></div>
+      <form method="post" class="form-grid">
+        {{ ui.csrf() }}<input type="hidden" name="action" value="shipment_event">
+        <label>Status
+          <select name="event_status" required>
+            <option value="processing">Processing</option><option value="shipped">Shipped</option>
+            <option value="in_transit">In transit</option><option value="out_for_delivery">Out for delivery</option>
+            <option value="delivered">Delivered</option><option value="exception">Delivery exception</option>
+            <option value="returned">Returned</option>
+          </select>
+        </label>
+        <label>Location (optional)<input name="location" maxlength="160"></label>
+        <label>Update description<textarea name="description" maxlength="500" required></textarea></label>
+        <button class="btn btn-dark btn-sm" type="submit">Add timeline event</button>
+      </form>
+      <div class="panel-head" style="margin-top:16px"><h2>Shipment timeline</h2></div>
+      {% for event in events %}
+        <div class="mini-row"><span><b>{{ event.status|replace('_',' ')|title }}</b><br>{{ event.description }}{% if event.location %}<br><small>{{ event.location }}</small>{% endif %}<br><small>{{ event.created_at }} · {{ event.source|title }}</small></span></div>
+      {% else %}<p class="muted">No shipment events recorded.</p>{% endfor %}
     </section>
     <section class="panel">
       <div class="panel-head"><h2>Payments</h2></div>

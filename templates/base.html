@@ -56,6 +56,7 @@
 
       <nav class="nav-links" aria-label="Main">
         <a href="{{ url_for('catalog.shop') }}">{{ t('shop') }}</a>
+        <a href="{{ url_for('marketplace.shopping_assistant') }}">AI Assistant</a>
         <div class="nav-drop">
           <button class="nav-drop-btn">{{ t('categories') }} {{ ui.icon('chev',16) }}</button>
           <div class="megamenu">
@@ -103,6 +104,8 @@
               <div class="dropdown-head">{{ current_user.full_name }}</div>
               <a href="{{ url_for('auth.account') }}">{{ t('account') }}</a>
               <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+              <a href="{{ url_for('marketplace.customer_rewards') }}">My rewards</a>
+              <a href="{{ url_for('marketplace.seller_home') }}">Seller centre</a>
               {% if current_user.role == 'admin' %}
                 <a href="{{ url_for('admin.dashboard') }}">{{ t('admin') }}</a>
               {% endif %}
@@ -141,8 +144,10 @@
     {% endfor %}
     <a href="{{ url_for('cart.wishlist') }}">{{ t('wishlist') }}</a>
     <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+    {% if current_user %}<a href="{{ url_for('marketplace.customer_rewards') }}">My rewards</a>{% endif %}
     {% if current_user %}
       <a href="{{ url_for('auth.account') }}">{{ t('account') }}</a>
+      <a href="{{ url_for('marketplace.seller_home') }}">Seller centre</a>
     {% else %}
       <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
       <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a>

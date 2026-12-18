@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Rewards — GLOBAL STORE{% endblock %}
+{% block content %}
+<section class="container section-pad" style="max-width:900px">
+  <span class="eyebrow">GLOBAL STORE REWARDS</span><h1>Your loyalty points</h1>
+  <div class="stat-grid"><div class="stat-card"><span>Available points</span><strong>{{ points }}</strong></div></div>
+  <p>Earn 1 point for each whole US dollar of a successfully paid live order. Test payments and unpaid orders do not earn points.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('checkout.checkout', redeem='1') }}">Use points at checkout</a></p>
+  <p>100 points = $1.00 USD. Redemption is limited to 50% of the item subtotal. Points are restored proportionally if an order is refunded.</p>
+  <h2>Points history</h2>
+  {% if entries %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Order</th><th>Points</th></tr></thead><tbody>
+  {% for e in entries %}<tr><td>{{ e.created_at }}</td><td>{{ e.note or e.entry_type|title }}</td><td>{{ e.order_no or '—' }}</td><td>{{ '+' if e.points>0 else '' }}{{ e.points }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p>No rewards earned yet. Complete a paid order to start collecting points.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}AI Shopping Assistant — GLOBAL STORE{% endblock %}
+{% block content %}
+<section class="container section-pad" style="max-width:900px">
+  <span class="eyebrow">GLOBAL STORE · SHOPPING HELP</span>
+  <h1>Shopping Assistant</h1>
+  <p>Ask about products, brands or categories. Answers are grounded in active catalogue listings; prices and availability are shown from the store catalogue.</p>
+  <div class="panel" style="padding:20px;border-radius:16px">
+    <form id="assistant-form">
+      <input type="hidden" id="assistant-csrf" value="{{ csrf_token() }}">
+      <label for="assistant-message">What are you looking for?</label>
+      <textarea id="assistant-message" maxlength="500" rows="3" required placeholder="Example: show me wireless earbuds under 100 USD"></textarea>
+      <button class="btn btn-primary" id="assistant-send" type="submit">Ask assistant</button>
+    </form>
+    <p id="assistant-answer" role="status" aria-live="polite" style="margin-top:16px"></p>
+    <div id="assistant-products" class="product-grid"></div>
+  </div>
+</section>
+<script>
+(() => {
+  const form = document.getElementById('assistant-form');
+  const input = document.getElementById('assistant-message');
+  const answer = document.getElementById('assistant-answer');
+  const products = document.getElementById('assistant-products');
+  const button = document.getElementById('assistant-send');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    answer.textContent = 'Searching the catalogue…';
+    products.replaceChildren();
+    try {
+      const response = await fetch('{{ url_for("marketplace.shopping_assistant_api") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': document.getElementById('assistant-csrf').value},
+        body: JSON.stringify({message: input.value})
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Assistant unavailable.');
+      answer.textContent = data.answer;
+      for (const item of data.products) {
+        const card = document.createElement('article');
+        card.className = 'panel';
+        card.style.padding = '14px';
+        const name = document.createElement('strong');
+        name.textContent = item.name;
+        const price = document.createElement('p');
+        price.textContent = item.price_label + ' · ' + (item.available ? 'Availability listed' : 'Currently unavailable');
+        const link = document.createElement('a');
+        link.href = item.url;
+        link.textContent = 'View product';
+        card.append(name, price, link);
+        products.append(card);
+      }
+    } catch (error) {
+      answer.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

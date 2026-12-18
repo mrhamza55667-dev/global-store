@@ -2,6 +2,8 @@
 taxes, currencies, returns, settings, imports."""
 import json
 import re
+import uuid
+from decimal import Decimal, InvalidOperation
 
 from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template,
                     request, url_for)
@@ -10,7 +12,7 @@ import db as dbmod
 from checkout import normalize_expiry
 from db import execute, get_db, query
 from helpers import (admin_required, all_categories, all_settings, category_tree,
-                     category_product_count, convert_cents, display_currency,
+                     category_product_count, convert_cents, currency_decimals, display_currency,
                      get_setting, log_action, main_categories, set_setting,
                      validate_csrf)
 from importers import (STORES, fetch_shopify, map_category, normalise_shopify,
@@ -421,9 +423,14 @@ def order_detail(oid):
         if action == "status":
             new = request.form.get("status")
             allowed = ("pending_payment", "paid", "processing", "shipped", "delivered",
-                       "cancelled", "refunded")
+                       "cancelled")
             if new in allowed:
                 execute("UPDATE orders SET status=? WHERE id=?", (new, oid))
+                if new == "refunded" and order["payment_mode"] == "live":
+                    _record_loyalty_refund(order, order["total_cents"])
+                elif new == "cancelled" and order["status"] == "pending_payment":
+                    from checkout import _release_redeemed_points
+                    _release_redeemed_points(oid)
                 log_action("admin_order_status", f"{order['order_no']}->{new}")
                 flash("Order status updated.", "success")
         elif action == "tracking":
@@ -431,12 +438,55 @@ def order_detail(oid):
                     ((request.form.get("tracking_no") or "").strip(),
                      (request.form.get("carrier") or "").strip(), oid))
             flash("Tracking saved.", "success")
+        elif action == "shipment_event":
+            event_status = (request.form.get("event_status") or "").strip().lower()
+            description = (request.form.get("description") or "").strip()
+            location = (request.form.get("location") or "").strip()
+            allowed_events = ("processing", "shipped", "in_transit", "out_for_delivery",
+                              "delivered", "exception", "returned")
+            if event_status not in allowed_events or not description or len(description) > 500 or len(location) > 160:
+                flash("Enter a valid shipment event, description and location.", "error")
+            else:
+                execute("""INSERT INTO shipment_events
+                    (order_id,status,description,location,source,created_by)
+                    VALUES(?,?,?,?, 'manual', ?)""",
+                    (oid, event_status, description, location, g.user["id"]))
+                if order["whatsapp_opt_in"]:
+                    try:
+                        shipping = json.loads(order["shipping_address"] or "{}")
+                        phone = re.sub(r"[^0-9+]", "", shipping.get("phone") or "")
+                        if re.fullmatch(r"\+[1-9][0-9]{7,14}", phone):
+                            execute("""INSERT OR IGNORE INTO notification_outbox
+                                (order_id,recipient,template_key,payload)
+                                VALUES(?,?, 'shipment_update', ?)""",
+                                (oid, phone, json.dumps({"order_no": order["order_no"],
+                                 "status": event_status, "description": description,
+                                 "location": location})))
+                    except Exception:
+                        log_action("whatsapp_queue_error", order["order_no"])
+                log_action("shipment_event_added", f"order={order['order_no']};status={event_status}")
+                flash("Shipment update added to the customer timeline.", "success")
         return redirect(url_for("admin.order_detail", oid=oid))
     items = query("SELECT * FROM order_items WHERE order_id=?", (oid,))
     pay = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC", (oid,))
+    events = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC", (oid,))
     addr = json.loads(order["shipping_address"] or "{}")
     return render_template("admin/order_detail.html", order=order, items=items,
-                           payments=pay, address=addr, settings=all_settings())
+                           payments=pay, events=events, address=addr, settings=all_settings())
+
+
+# --------------------------------------------------------------------------- #
+# Notification outbox
+# --------------------------------------------------------------------------- #
+@bp.route("/notifications")
+@admin_required
+def notifications():
+    rows = query("""SELECT n.*,o.order_no,o.email FROM notification_outbox n
+        JOIN orders o ON o.id=n.order_id ORDER BY n.id DESC LIMIT 200""")
+    counts = {r["status"]: r["n"] for r in query(
+        "SELECT status,COUNT(*) n FROM notification_outbox GROUP BY status")}
+    return render_template("admin/notifications.html", notifications=rows,
+                           counts=counts, settings=all_settings())
 
 
 # --------------------------------------------------------------------------- #
@@ -470,6 +520,55 @@ def customers():
         r["spent"] = spend.get(r["id"], 0)
     return render_template("admin/customers.html", customers=rows, settings=all_settings())
 
+
+# --------------------------------------------------------------------------- #
+# Customer loyalty ledger
+# --------------------------------------------------------------------------- #
+@bp.route("/loyalty", methods=["GET", "POST"])
+@admin_required
+def loyalty():
+    if request.method == "POST":
+        _csrf()
+        email = (request.form.get("email") or "").strip().lower()
+        note = (request.form.get("note") or "").strip()
+        try:
+            points = int(request.form.get("points") or 0)
+        except (TypeError, ValueError):
+            points = 0
+        customer = query("SELECT id,email,role FROM users WHERE lower(email)=?", (email,), one=True)
+        if not customer or customer["role"] != "customer":
+            flash("Customer account not found.", "error")
+        elif points == 0 or abs(points) > 1000000:
+            flash("Enter a non-zero adjustment between -1,000,000 and 1,000,000 points.", "error")
+        elif not note or len(note) > 240:
+            flash("A reason is required (maximum 240 characters).", "error")
+        else:
+            balance_row = query("SELECT COALESCE(SUM(points),0) balance FROM loyalty_ledger WHERE user_id=?", (customer["id"],), one=True)
+            balance = int(balance_row["balance"] or 0)
+            if balance + points < 0:
+                flash("Adjustment rejected: customer balance is too low.", "error")
+            else:
+                execute("""INSERT INTO loyalty_ledger
+                    (user_id,points,entry_type,reference_key,note)
+                    VALUES(?,?,'admin_adjustment',?,?)""",
+                    (customer["id"], points, "admin-adjust:" + uuid.uuid4().hex, note))
+                log_action("admin_loyalty_adjustment",
+                           f"user:{customer['id']} email:{customer['email']} points:{points} reason:{note}")
+                flash("Loyalty points adjustment saved to the audit ledger.", "success")
+        return redirect(url_for("admin.loyalty"))
+    search = (request.args.get("q") or "").strip()
+    args = []
+    where = "u.role='customer'"
+    if search:
+        where += " AND (u.email LIKE ? OR u.full_name LIKE ?)"
+        args.extend([f"%{search}%", f"%{search}%"])
+    customers = query(f"""SELECT u.id,u.full_name,u.email,
+        COALESCE((SELECT SUM(l.points) FROM loyalty_ledger l WHERE l.user_id=u.id),0) balance
+        FROM users u WHERE {where} ORDER BY u.id DESC LIMIT 100""", tuple(args))
+    entries = query("""SELECT l.*,u.email,u.full_name FROM loyalty_ledger l
+        JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 100""")
+    return render_template("admin/loyalty.html", customers=customers, entries=entries,
+                           search=search, settings=all_settings())
 
 # --------------------------------------------------------------------------- #
 # Coupons
@@ -578,6 +677,50 @@ def currencies():
     return render_template("admin/currencies.html", currencies=rows, settings=all_settings())
 
 
+def _record_loyalty_refund(order, cumulative_refund):
+    """Reverse earned points and restore redeemed points proportionally.
+
+    cumulative_refund is the total confirmed refund amount in the order currency.
+    This records accounting only; the actual gateway refund must already have
+    been completed outside this app.
+    """
+    if not order or not order["user_id"] or order["payment_mode"] != "live":
+        return
+    total = max(0, int(order["total_cents"] or 0))
+    cumulative = max(0, min(int(cumulative_refund or 0), total))
+    if total <= 0:
+        return
+    earned_row = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
+        WHERE order_id=? AND entry_type='earn'""", (order["id"],), one=True)
+    earned = max(0, int(earned_row["points"] or 0))
+    reversed_row = query("""SELECT COALESCE(SUM(-points),0) points FROM loyalty_ledger
+        WHERE order_id=? AND entry_type='reversal'""", (order["id"],), one=True)
+    already_reversed = max(0, int(reversed_row["points"] or 0))
+    target_reversal = earned if cumulative >= total else (earned * cumulative // total)
+    delta = max(0, target_reversal - already_reversed)
+    if delta:
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?,?,'reversal',?,?)""",
+            (order["user_id"], order["id"], -delta,
+             f"order:{order['id']}:refund-earned:{cumulative}",
+             "Earned points reversed proportionally to confirmed refund"))
+
+    redeemed = max(0, int(order["loyalty_points_redeemed"] or 0))
+    restored_row = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
+        WHERE order_id=? AND entry_type='redeem_refund'""", (order["id"],), one=True)
+    already_restored = max(0, int(restored_row["points"] or 0))
+    target_restore = redeemed if cumulative >= total else (redeemed * cumulative // total)
+    restore = max(0, target_restore - already_restored)
+    if restore:
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?,?,'redeem_refund',?,?)""",
+            (order["user_id"], order["id"], restore,
+             f"order:{order['id']}:refund-redeem:{cumulative}",
+             "Redeemed points restored proportionally to confirmed refund"))
+
+
 # --------------------------------------------------------------------------- #
 # Returns / reviews
 # --------------------------------------------------------------------------- #
@@ -588,15 +731,46 @@ def returns():
         _csrf()
         rid = request.form.get("id", type=int)
         new = request.form.get("status")
-        if new in ("requested", "approved", "rejected", "refunded"):
+        ret = query("SELECT * FROM returns WHERE id=?", (rid,), one=True)
+        if not ret:
+            abort(404)
+        if new in ("requested", "approved", "rejected"):
             execute("UPDATE returns SET status=? WHERE id=?", (new, rid))
-            if new == "refunded":
-                r = query("SELECT * FROM returns WHERE id=?", (rid,), one=True)
-                if r:
-                    execute("UPDATE orders SET status='refunded' WHERE id=?", (r["order_id"],))
             flash("Return updated.", "success")
+        elif new == "refunded":
+            if ret["status"] == "refunded":
+                flash("This return already has a confirmed refund record. Create a new return for another refund.", "error")
+                return redirect(url_for("admin.returns"))
+            order = query("SELECT * FROM orders WHERE id=?", (ret["order_id"],), one=True)
+            if not order or order["payment_mode"] != "live" or order["status"] in ("pending_payment", "cancelled", "refunded"):
+                flash("Only paid live orders can have a refund recorded.", "error")
+                return redirect(url_for("admin.returns"))
+            amount = Decimal("0")
+            try:
+                amount = Decimal((request.form.get("refund_amount") or "").strip())
+                decimals = currency_decimals(order["currency"])
+                multiplier = Decimal(10) ** decimals
+                refund_minor = int((amount * multiplier).quantize(Decimal("1")))
+            except (InvalidOperation, ValueError):
+                refund_minor = 0
+            if amount <= 0 or refund_minor <= 0:
+                flash("Enter the refund amount already processed by the payment gateway.", "error")
+                return redirect(url_for("admin.returns"))
+            previous = query("""SELECT COALESCE(SUM(refund_amount_cents),0) amount
+                FROM returns WHERE order_id=? AND status='refunded' AND id<>?""",
+                (order["id"], rid), one=True)["amount"]
+            if int(previous) + refund_minor > int(order["total_cents"]):
+                flash("Refund total cannot exceed the amount paid for this order.", "error")
+                return redirect(url_for("admin.returns"))
+            execute("UPDATE returns SET status='refunded',refund_amount_cents=? WHERE id=?",
+                    (refund_minor, rid))
+            cumulative = int(previous) + refund_minor
+            _record_loyalty_refund(order, cumulative)
+            if cumulative >= int(order["total_cents"]):
+                execute("UPDATE orders SET status='refunded' WHERE id=?", (order["id"],))
+            flash("Refund record saved and loyalty points reconciled. Gateway payment is not issued by this action.", "success")
         return redirect(url_for("admin.returns"))
-    rows = query("""SELECT r.*, o.order_no, o.total_cents, u.email FROM returns r
+    rows = query("""SELECT r.*, o.order_no, o.total_cents, o.currency, u.email FROM returns r
                     JOIN orders o ON o.id=r.order_id JOIN users u ON u.id=r.user_id
                     ORDER BY r.id DESC""")
     return render_template("admin/returns.html", returns=rows, settings=all_settings())

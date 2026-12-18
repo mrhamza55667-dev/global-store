@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block title %}Seller Product Review{% endblock %}
+{% block heading %}Seller Product Review{% endblock %}
+{% block content %}
+<p>Only approved listings are made visible in the customer shop.</p>
+<div class="table-wrap"><table><thead><tr><th>Product</th><th>Seller</th><th>Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for p in products %}<tr><td><strong>{{ p.name }}</strong><br><small>{{ p.description[:140] }}</small></td><td>{{ p.store_name }}<br><small>{{ p.seller_email }}</small></td><td>{{ money(p.base_price_cents,p.currency) }}</td><td>{{ p.stock }}</td><td>{{ p.moderation_status|title }}</td><td><form method="post" action="{{ url_for('marketplace.admin_seller_product_review',pid=p.id) }}" style="display:flex;gap:6px;flex-wrap:wrap"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-sm" name="status" value="approved">Approve</button><button class="btn btn-ghost btn-sm" name="status" value="rejected">Reject</button></form></td></tr>{% else %}<tr><td colspan="6">No pending seller products.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

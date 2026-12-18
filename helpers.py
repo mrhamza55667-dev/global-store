@@ -273,7 +273,9 @@ def cart_items_with_products(cart):
     rows = query(
         """SELECT ci.id AS item_id, ci.qty, ci.variant_id,
                   p.id AS product_id, p.name, p.slug, p.brand, p.base_price_cents,
-                  p.currency AS product_currency, p.stock,
+                  p.currency AS product_currency, p.stock, p.seller_id,
+                  COALESCE((SELECT commission_pct FROM seller_profiles sp
+                            WHERE sp.id=p.seller_id),0) AS seller_commission_pct,
                   v.value AS variant_value, v.name AS variant_name,
                   v.price_cents AS variant_price, v.stock AS variant_stock,
                   (SELECT url FROM product_images i WHERE i.product_id=p.id

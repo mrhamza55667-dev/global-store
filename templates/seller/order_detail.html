@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Seller Order {{ order.order_no }} — GLOBAL STORE{% endblock %}
+{% block content %}
+<section class="container section-pad">
+  <span class="eyebrow">SELLER FULFILMENT</span>
+  <h1>Order {{ order.order_no }}</h1>
+  <p>Overall order status: <strong>{{ order.status|title }}</strong></p>
+  <p><a href="{{ url_for('marketplace.seller_orders') }}">← Back to your orders</a></p>
+  <h2>Your order items only</h2>
+  <div class="table-wrap"><table><thead><tr><th>Product</th><th>Variant</th><th>Qty</th><th>Line total</th></tr></thead>
+  <tbody>{% for item in items %}<tr><td>{{ item.name }}</td><td>{{ item.variant_label or '—' }}</td>
+  <td>{{ item.qty }}</td><td>{{ money(item.total_cents, item.currency) }}</td></tr>{% endfor %}</tbody></table></div>
+  <h2>Shipment / fulfilment update</h2>
+  <form method="post" class="form-card">
+    {{ ui.csrf() }}
+    <label>Status</label>
+    <select name="event_status" required>
+      <option value="processing">Processing</option><option value="packed">Packed</option>
+      <option value="handed_to_carrier">Handed to carrier</option><option value="in_transit">In transit</option>
+      <option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option>
+      <option value="exception">Delivery exception</option>
+    </select>
+    <label>Description</label><input name="description" maxlength="500" required placeholder="Shipment update details">
+    <label>Location</label><input name="location" maxlength="160" placeholder="City / facility">
+    <label>Carrier</label><input name="carrier" maxlength="80" value="{{ order.carrier or '' }}" placeholder="Courier name">
+    <label>Tracking number</label><input name="tracking_no" maxlength="120" value="{{ order.tracking_no or '' }}" placeholder="Tracking number">
+    <button class="btn btn-primary" type="submit">Save shipment update</button>
+  </form>
+  <h2>Shipment history</h2>
+  {% if events %}<ol>{% for event in events %}
+    <li><strong>{{ event.status|replace('_',' ')|title }}</strong> — {{ event.description }}
+      {% if event.location %}<span>({{ event.location }})</span>{% endif %}
+      <small>{{ event.created_at }} · {{ event.source|replace('_',' ')|title }}</small></li>
+  {% endfor %}</ol>{% else %}<p>No shipment updates yet.</p>{% endif %}
+  <p class="muted">Seller updates are marked as manual. They are not verified carrier scans.</p>
+</section>
+{% endblock %}

@@ -80,6 +80,18 @@ IPADS = [
     ("iPad mini 6th Generation", 349),
 ]
 
+# Verified model-specific product photography (direct image files).
+MODEL_IMAGES = {
+    "Xiaomi 17 Ultra": "https://cdn.etoren.com/upload/images/0.99641000_1772525373_xiaomi-17-ultra-5g-dual-sim-1tb-black-16gb-ram-global-version.png",
+    "Redmi Note 15 Pro+ 5G": "https://img.pccomponentes.com/articles/1099/10992432/1411-xiaomi-redmi-note-15-pro-plus-5g-12gb-512gb-683-negro.jpg",
+    "POCO F8 Ultra": "https://swiftronicsinc.com/cdn/shop/files/465e54833786d2e187a5a003e70abd45.webp?v=1764702632&width=1946",
+    "vivo X300 Pro": "https://eu-exstatic-vivofs.vivo.com/8Xa6evfY85lu15Pb/1761645272254/51e78d0f8a9936a8dbb57cb160923285.png",
+    "OPPO Find X9 Pro": "https://bizweb.dktcdn.net/thumb/1024x1024/100/506/962/products/oppo-find-x9-pro-trang-3db96955-ede1-4b50-896e-24e3afd7faaa.jpg?v=1773231600963",
+    "TECNO PHANTOM V Fold2": "https://media.extra.com/i/aurora/100385717_100_01?fmt=auto&w=851",
+    "OnePlus 15": "https://cdn.ispace.cz/files/photos/1600/1/19affedd3d8c38aef614f14566ad1e5d74447cac.jpg",
+    "Google Pixel 10 Pro XL": "https://static01.galaxus.com/productimages/4/0/7/5/3/0/7/2/7/9/5/9/6/6/6/1/9/0/01985fc3-d8ec-7f09-8609-f347dc5b6ae6_sea.jpeg",
+}
+
 BRAND_URLS = {
     "Xiaomi": "https://www.mi.com/global/",
     "Redmi": "https://www.mi.com/global/",
@@ -132,6 +144,19 @@ def _seed_collection(db, brand, models, slug, title, parent_id, url, tablet=Fals
                  0,1,"Supplier stock, warranty and delivery are confirmed before payment.",
                  5,14,"catalogue",url))
             pid = cur.lastrowid
+        # Preserve existing photos, and set only verified model-specific image files.
+        image_url = MODEL_IMAGES.get(name)
+        image_row = query("SELECT id,url FROM product_images WHERE product_id=? ORDER BY sort,id LIMIT 1", (pid,), one=True)
+        if image_url:
+            if image_row:
+                db.execute("UPDATE product_images SET url=?, alt=? WHERE id=?",
+                           (image_url, f"{name} product photo", image_row["id"]))
+            else:
+                db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
+                           (pid, image_url, f"{name} product photo"))
+        elif image_row and image_row["url"] == "/static/img/smartphone-product.svg":
+            # Remove the earlier generic artwork; never pass it off as a real model photo.
+            db.execute("DELETE FROM product_images WHERE id=?", (image_row["id"],))
         for sort, value in enumerate(["128GB","256GB","512GB"] if not tablet else ["128GB","256GB","512GB","1TB"]):
             db.execute("""INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind)
                           VALUES(?,?,?,?,?)""", (pid,"Storage",value,sort,"other"))

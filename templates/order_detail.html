@@ -43,6 +43,20 @@
   </div>
   {% endif %}
 
+  {% if events %}
+  <section class="co-block" style="margin:18px 0">
+    <h3>Shipment updates</h3>
+    {% for event in events %}
+      <div class="return-row" style="display:block;padding:10px 0">
+        <b>{{ event.status|replace('_',' ')|title }}</b>
+        <p>{{ event.description }}</p>
+        {% if event.location %}<small>{{ event.location }} · </small>{% endif %}
+        <small>{{ event.created_at }} · {{ 'Verified carrier' if event.source == 'carrier' else 'Store update' }}</small>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   <div class="order-detail-grid">
     <div class="od-items">
       <h3>Items</h3>
@@ -62,7 +76,8 @@
         {% endif %}
         <div class="sum-row"><span>Shipping</span><span>{{ money(order.shipping_cents, order.currency) }}</span></div>
         <div class="sum-row"><span>Tax</span><span>{{ money(order.tax_cents, order.currency) }}</span></div>
-        {% if order.discount_cents %}<div class="sum-row"><span>Discount</span><span>−{{ money(order.discount_cents, order.currency) }}</span></div>{% endif %}
+        {% if order.loyalty_discount_cents %}<div class="sum-row"><span>Loyalty points ({{ order.loyalty_points_redeemed }})</span><b>−{{ money(order.loyalty_discount_cents, order.currency) }}</b></div>{% endif %}
+      {% if order.discount_cents %}<div class="sum-row"><span>Discount</span><span>−{{ money(order.discount_cents, order.currency) }}</span></div>{% endif %}
         <div class="sum-total"><span>Total</span><b>{{ money(order.total_cents, order.currency) }}</b></div>
       </div>
     </div>

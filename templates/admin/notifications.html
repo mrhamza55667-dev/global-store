@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% block title %}WhatsApp Outbox{% endblock %}
+{% block heading %}WhatsApp Notification Outbox{% endblock %}
+{% block content %}
+<p>Only customers who explicitly opted in at checkout are queued. Messages are not sent from this page; run the secured worker after configuring approved WhatsApp templates and API credentials.</p>
+<div class="stat-grid">
+  {% for status, count in counts.items() %}
+    <div class="stat-card"><span>{{ status|title }}</span><strong>{{ count }}</strong></div>
+  {% endfor %}
+</div>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Order</th><th>Recipient</th><th>Template</th><th>Status</th><th>Attempts</th><th>Created</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for item in notifications %}
+    <tr>
+      <td>{{ item.order_no }}</td><td>{{ item.recipient }}</td>
+      <td>{{ item.template_key|replace('_',' ')|title }}</td>
+      <td>{{ item.status|title }}</td><td>{{ item.attempts }}</td><td>{{ item.created_at }}</td>
+      <td>{{ item.last_error }}</td>
+    </tr>
+  {% else %}<tr><td colspan="7">No notifications queued yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

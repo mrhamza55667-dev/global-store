@@ -62,7 +62,7 @@ def coupon_value(code, subtotal_usd):
     return min(c["value"], subtotal_usd), None
 
 
-def compute(cart_data, country="US", code="", currency=None):
+def compute(cart_data, country="US", code="", currency=None, loyalty_points=0):
     """Return totals computed in order currency from USD base.
 
     The storewide sale is derived from untouched supplier prices and applied
@@ -87,7 +87,10 @@ def compute(cart_data, country="US", code="", currency=None):
     ship = shipping_for(country, qty, subtotal_usd)
     tax_usd, tax_rate = tax_for(country, subtotal_usd)
     disc_usd, coupon_err = coupon_value(code, subtotal_usd)
-    total_usd = max(subtotal_usd + ship["cents"] + tax_usd - disc_usd, 0)
+    # One point is one US cent. Redemption is capped at 50% of item subtotal.
+    redeem_points = max(0, min(int(loyalty_points or 0), subtotal_usd // 2))
+    loyalty_usd = redeem_points
+    total_usd = max(subtotal_usd + ship["cents"] + tax_usd - disc_usd - loyalty_usd, 0)
 
     cur = currency or display_currency()
     conv = lambda c: convert_cents(c, "USD", cur)
@@ -106,18 +109,38 @@ def compute(cart_data, country="US", code="", currency=None):
         "items": usd_items,
         "qty": qty,
         "subtotal_usd": subtotal_usd, "shipping_usd": ship["cents"],
-        "tax_usd": tax_usd, "discount_usd": disc_usd, "total_usd": total_usd,
+        "tax_usd": tax_usd, "discount_usd": disc_usd, "loyalty_discount_usd": loyalty_usd,
+        "loyalty_points": redeem_points, "total_usd": total_usd,
         "original_subtotal_usd": original_subtotal_usd,
         "sale_discount_usd": sale_usd,
         "sale_pct": state["pct"] if state else 0,
         "sale_label": state["label"] if state else "MEGA SALE",
         "subtotal": conv(subtotal_usd), "shipping": conv(ship["cents"]),
-        "tax": conv(tax_usd), "discount": conv(disc_usd), "total": conv(total_usd),
+        "tax": conv(tax_usd), "discount": conv(disc_usd),
+        "loyalty_discount": conv(loyalty_usd), "total": conv(total_usd),
         "original_subtotal": conv(original_subtotal_usd),
         "sale_discount": conv(sale_usd),
         "shipping_zone": ship, "tax_rate": tax_rate,
         "coupon_err": coupon_err,
     }
+
+
+def _loyalty_balance(user_id):
+    row = query("SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger WHERE user_id=?",
+                (user_id,), one=True)
+    return max(0, int(row["points"] or 0))
+
+
+def _release_redeemed_points(order_id, note="Unpaid order cancelled"):
+    order = query("SELECT user_id,loyalty_points_redeemed FROM orders WHERE id=?",
+                  (order_id,), one=True)
+    if not order or not order["user_id"] or int(order["loyalty_points_redeemed"] or 0) <= 0:
+        return
+    execute("""INSERT OR IGNORE INTO loyalty_ledger
+        (user_id,order_id,points,entry_type,reference_key,note)
+        VALUES(?,?,?,'release',?,?)""",
+        (order["user_id"], order_id, int(order["loyalty_points_redeemed"]),
+         f"order:{order_id}:redeem-release", note))
 
 
 # --------------------------------------------------------------------------- #
@@ -133,7 +156,9 @@ def checkout():
         return redirect(url_for("catalog.home"))
     country = request.args.get("country", "US").upper()
     code = request.args.get("coupon", "")
-    totals = compute(data, country, code)
+    balance = _loyalty_balance(g.user["id"])
+    redeem = request.args.get("redeem") == "1"
+    totals = compute(data, country, code, loyalty_points=balance if redeem else 0)
     addresses = query("SELECT * FROM addresses WHERE user_id=? ORDER BY is_default DESC, id DESC",
                       (g.user["id"],))
     settings = all_settings()
@@ -142,7 +167,8 @@ def checkout():
                            addresses=addresses, country=country, coupon=code,
                            countries=COUNTRIES,
                            providers=providers, settings=settings,
-                           stripe_pk=__import__("config").config.STRIPE_PUBLISHABLE_KEY)
+                           stripe_pk=__import__("config").config.STRIPE_PUBLISHABLE_KEY,
+                           loyalty_points=balance, redeem=redeem)
 
 
 # --------------------------------------------------------------------------- #
@@ -174,7 +200,10 @@ def place_order():
         flash("Please complete the shipping address.", "error")
         return redirect(url_for("checkout.checkout"))
     code = (f.get("coupon") or "").strip().upper()
-    totals = compute(data, country, code)
+    redeem = f.get("redeem_points") == "1"
+    available_points = _loyalty_balance(g.user["id"])
+    totals = compute(data, country, code,
+                     loyalty_points=available_points if redeem else 0)
     if totals["coupon_err"]:
         flash(totals["coupon_err"], "error")
         return redirect(url_for("checkout.checkout"))
@@ -186,28 +215,57 @@ def place_order():
         return redirect(url_for("checkout.checkout"))
 
     is_test = provider == "test"
+    if is_test and totals["loyalty_points"]:
+        flash("Loyalty redemption is available on live payments only.", "error")
+        return redirect(url_for("checkout.checkout"))
     order_no = gen_order_no()
     oid = execute(
         """INSERT INTO orders(order_no,user_id,email,status,payment_mode,test_payment_status,
              subtotal_cents,shipping_cents,tax_cents,discount_cents,
              sale_discount_cents,sale_pct,total_cents,currency,
-             shipping_address,shipping_zone,coupon_code)
-           VALUES(?,?,?,'pending_payment',?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+             shipping_address,shipping_zone,coupon_code,whatsapp_opt_in,
+             loyalty_points_redeemed,loyalty_discount_cents)
+           VALUES(?,?,?,'pending_payment',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (order_no, g.user["id"], g.user["email"], "test" if is_test else "live",
          "created" if is_test else "", totals["subtotal"], totals["shipping"],
          totals["tax"], totals["discount"], totals["sale_discount"],
          totals["sale_pct"], totals["total"], totals["currency"],
          json.dumps(address), totals["shipping_zone"]["name"],
-         code if totals["discount_usd"] else ""))
+         code if totals["discount_usd"] else "",
+         1 if f.get("whatsapp_opt_in") == "1" else 0,
+         totals["loyalty_points"], totals["loyalty_discount"]))
+    if totals["loyalty_points"]:
+        # Atomic conditional insert: simultaneous checkout requests cannot
+        # spend the same points balance twice.
+        reference = f"order:{oid}:redeem"
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            SELECT ?,?,?,'redeem',?,'Points redeemed at checkout'
+            WHERE COALESCE((SELECT SUM(points) FROM loyalty_ledger WHERE user_id=?),0) >= ?""",
+            (g.user["id"], oid, -totals["loyalty_points"], reference,
+             g.user["id"], totals["loyalty_points"]))
+        debit = query("SELECT id FROM loyalty_ledger WHERE reference_key=?",
+                      (reference,), one=True)
+        if not debit:
+            execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
+            flash("Your points balance changed. Please try checkout again.", "error")
+            return redirect(url_for("checkout.checkout"))
+
     for it, unit_usd, line_usd in totals["items"]:
         unit = convert_cents(unit_usd, "USD", totals["currency"])
         original_unit = it.get("original_unit_display") or unit
+        seller_id = it.get("seller_id")
+        commission_pct = float(it.get("seller_commission_pct") or 0) if seller_id else 0.0
+        line_total = unit * it["qty"]
+        commission_cents = int(round(line_total * commission_pct / 100)) if seller_id else 0
+        seller_net = max(0, line_total - commission_cents) if seller_id else 0
         execute("""INSERT INTO order_items(order_id,product_id,variant_id,name,variant_label,qty,
-                     unit_price_cents,original_unit_price_cents,total_cents)
-                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                     unit_price_cents,original_unit_price_cents,total_cents,seller_id,
+                     commission_pct,seller_net_cents)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (oid, it["product_id"], it["variant_id"], it["name"],
                  it.get("variant_value") or "", it["qty"], unit, original_unit,
-                 unit * it["qty"]))
+                 line_total, seller_id, commission_pct, seller_net))
     execute("INSERT INTO payments(order_id,provider,status,amount_cents,currency) "
             "VALUES(?,?,'created',?,?)",
             (oid, provider, totals["total"], totals["currency"]))
@@ -230,6 +288,7 @@ def place_order():
                 url_for("checkout.stripe_cancel", order_no=order_no, _external=True))
         except Exception as e:
             release_stock(oid)
+            _release_redeemed_points(oid, "Payment session could not be started") 
             execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
             flash(f"Payment could not start: {e}", "error")
             return redirect(url_for("checkout.checkout"))
@@ -245,6 +304,7 @@ def place_order():
                 url_for("checkout.paypal_cancel", order_no=order_no, _external=True))
         except Exception as e:
             release_stock(oid)
+            _release_redeemed_points(oid, "PayPal payment session could not be started")
             execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
             flash(f"PayPal could not start: {e}", "error")
             return redirect(url_for("checkout.checkout"))
@@ -574,6 +634,47 @@ def mark_order_paid(order_no, provider, provider_ref, raw=None):
     execute("""UPDATE payments SET status='succeeded', provider_ref=?, raw=?
                WHERE order_id=? AND provider=?""",
             (provider_ref, json.dumps(raw or {}), order["id"], provider))
+    # Reward points are issued only after a verified live gateway payment.
+    # 1 point per whole USD spent; the unique reference prevents duplicates.
+    if order["payment_mode"] == "live" and order["whatsapp_opt_in"]:
+        # Queue only with explicit checkout consent and an E.164 phone number.
+        # Sending is a separate worker and remains disabled until Cloud API secrets
+        # and approved templates are configured.
+        try:
+            shipping = json.loads(order["shipping_address"] or "{}")
+            phone = re.sub(r"[^0-9+]", "", shipping.get("phone") or "")
+            if re.fullmatch(r"\+[1-9][0-9]{7,14}", phone):
+                execute("""INSERT OR IGNORE INTO notification_outbox
+                    (order_id,recipient,template_key,payload)
+                    VALUES(?,?, 'order_confirmation', ?)""",
+                    (order["id"], phone, json.dumps({
+                        "order_no": order["order_no"], "total_cents": order["total_cents"],
+                        "currency": order["currency"]})))
+        except Exception:
+            log_action("whatsapp_queue_error", order_no)
+    if order["payment_mode"] == "live":
+        # Credit seller balances only after the gateway has verified payment.
+        # Per-order/seller references make webhook retries idempotent.
+        seller_rows = query("""SELECT seller_id, SUM(seller_net_cents) AS net_cents
+            FROM order_items WHERE order_id=? AND seller_id IS NOT NULL
+            GROUP BY seller_id""", (order["id"],))
+        for seller_row in seller_rows:
+            if seller_row["net_cents"] > 0:
+                execute("""INSERT OR IGNORE INTO seller_ledger
+                    (seller_id,order_id,entry_type,amount_cents,currency,note,reference_key)
+                    VALUES(?,?,'sale',?,?,? ,?)""",
+                    (seller_row["seller_id"], order["id"], seller_row["net_cents"],
+                     order["currency"], "Seller net sale after platform commission",
+                     f"order:{order['id']}:seller:{seller_row['seller_id']}:sale"))
+    if order["user_id"] and order["payment_mode"] == "live":
+        from helpers import convert_cents
+        usd_total = convert_cents(order["total_cents"], order["currency"], "USD")
+        points = max(0, int(usd_total) // 100)
+        if points:
+            execute("""INSERT OR IGNORE INTO loyalty_ledger
+                (user_id,order_id,points,entry_type,reference_key,note)
+                VALUES(?,?,?,'earn',?,'Verified live order reward')""",
+                (order["user_id"], order["id"], points, f"order:{order['id']}:earn"))
     if order["coupon_code"]:
         execute("UPDATE coupons SET times_used=times_used+1 WHERE code=?", (order["coupon_code"],))
     cart = query("SELECT * FROM carts WHERE user_id=?", (order["user_id"],), one=True)
@@ -671,6 +772,7 @@ def stripe_cancel(order_no):
                   (order_no, g.user["id"]), one=True)
     if order and order["status"] == "pending_payment":
         release_stock(order["id"])
+        _release_redeemed_points(order["id"])
         execute("UPDATE orders SET status='cancelled' WHERE id=?", (order["id"],))
     flash("Payment cancelled — your order was not charged.", "error")
     return redirect(url_for("checkout.order_detail", order_no=order_no))
@@ -718,6 +820,7 @@ def paypal_cancel(order_no):
                   (order_no, g.user["id"]), one=True)
     if order and order["status"] == "pending_payment":
         release_stock(order["id"])
+        _release_redeemed_points(order["id"])
         execute("UPDATE orders SET status='cancelled' WHERE id=?", (order["id"],))
     flash("Payment cancelled — your order was not charged.", "error")
     return redirect(url_for("checkout.order_detail", order_no=order_no))
@@ -766,9 +869,10 @@ def order_detail(order_no):
     items = query("SELECT * FROM order_items WHERE order_id=?", (order["id"],))
     pay = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC", (order["id"],))
     ret = query("SELECT * FROM returns WHERE order_id=? ORDER BY id DESC", (order["id"],))
+    events = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC", (order["id"],))
     addr = json.loads(order["shipping_address"] or "{}")
     return render_template("order_detail.html", order=order, items=items,
-                           payments=pay, returns=ret, address=addr)
+                           payments=pay, returns=ret, events=events, address=addr)
 
 
 @bp.route("/orders/<order_no>/return", methods=["POST"])

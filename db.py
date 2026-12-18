@@ -205,7 +205,10 @@ CREATE TABLE IF NOT EXISTS order_items (
     qty INTEGER NOT NULL DEFAULT 1,
     unit_price_cents INTEGER NOT NULL DEFAULT 0,
     original_unit_price_cents INTEGER NOT NULL DEFAULT 0,  -- before storewide sale
-    total_cents INTEGER NOT NULL DEFAULT 0
+    total_cents INTEGER NOT NULL DEFAULT 0,
+    seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL,
+    commission_pct REAL NOT NULL DEFAULT 0,
+    seller_net_cents INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS payments (
@@ -292,6 +295,69 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail TEXT DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Additive marketplace tables. Existing customer/admin records remain untouched.
+CREATE TABLE IF NOT EXISTS seller_profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    store_name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    commission_pct REAL NOT NULL DEFAULT 10.0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reviewed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS seller_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_id INTEGER NOT NULL REFERENCES seller_profiles(id) ON DELETE CASCADE,
+    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+    entry_type TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'USD',
+    note TEXT DEFAULT '',
+    reference_key TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_seller_ledger_seller ON seller_ledger(seller_id, id DESC);
+CREATE TABLE IF NOT EXISTS loyalty_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+    points INTEGER NOT NULL,
+    entry_type TEXT NOT NULL,
+    reference_key TEXT UNIQUE NOT NULL,
+    note TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_loyalty_user ON loyalty_ledger(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS shipment_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    status TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    location TEXT DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'manual',
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_shipment_events_order ON shipment_events(order_id, id DESC);
+CREATE TABLE IF NOT EXISTS notification_outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL DEFAULT 'whatsapp',
+    recipient TEXT NOT NULL,
+    template_key TEXT NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'queued',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sent_at TEXT,
+    UNIQUE(channel, order_id, template_key, recipient)
+);
+CREATE INDEX IF NOT EXISTS idx_notification_outbox_status ON notification_outbox(status, id);
+
+
 """
 
 
@@ -344,7 +410,13 @@ def init_db():
     pcols = {r["name"] for r in db.execute("PRAGMA table_info(products)")}
     if "stock_mode" not in pcols:
         db.execute("ALTER TABLE products ADD COLUMN stock_mode TEXT NOT NULL DEFAULT 'exact'")
+    if "seller_id" not in pcols:
+        db.execute("ALTER TABLE products ADD COLUMN seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL")
+    if "moderation_status" not in pcols:
+        db.execute("ALTER TABLE products ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'approved'")
     ocols = {r["name"] for r in db.execute("PRAGMA table_info(orders)")}
+    if "whatsapp_opt_in" not in ocols:
+        db.execute("ALTER TABLE orders ADD COLUMN whatsapp_opt_in INTEGER NOT NULL DEFAULT 0")
     if "payment_mode" not in ocols:
         db.execute("ALTER TABLE orders ADD COLUMN payment_mode TEXT NOT NULL DEFAULT 'live'")
     if "test_payment_status" not in ocols:
@@ -356,7 +428,24 @@ def init_db():
                    "INTEGER NOT NULL DEFAULT 0")
     if "sale_pct" not in ocols:
         db.execute("ALTER TABLE orders ADD COLUMN sale_pct INTEGER NOT NULL DEFAULT 0")
+    if "loyalty_points_redeemed" not in ocols:
+        db.execute("ALTER TABLE orders ADD COLUMN loyalty_points_redeemed INTEGER NOT NULL DEFAULT 0")
+    if "loyalty_discount_cents" not in ocols:
+        db.execute("ALTER TABLE orders ADD COLUMN loyalty_discount_cents INTEGER NOT NULL DEFAULT 0")
+    rcols = {r["name"] for r in db.execute("PRAGMA table_info(returns)")}
+    if "refund_amount_cents" not in rcols:
+        db.execute("ALTER TABLE returns ADD COLUMN refund_amount_cents INTEGER NOT NULL DEFAULT 0")
     oicols = {r["name"] for r in db.execute("PRAGMA table_info(order_items)")}
+    if "seller_id" not in oicols:
+        db.execute("ALTER TABLE order_items ADD COLUMN seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL")
+    if "commission_pct" not in oicols:
+        db.execute("ALTER TABLE order_items ADD COLUMN commission_pct REAL NOT NULL DEFAULT 0")
+    if "seller_net_cents" not in oicols:
+        db.execute("ALTER TABLE order_items ADD COLUMN seller_net_cents INTEGER NOT NULL DEFAULT 0")
+    slcols = {r["name"] for r in db.execute("PRAGMA table_info(seller_ledger)")}
+    if "reference_key" not in slcols:
+        db.execute("ALTER TABLE seller_ledger ADD COLUMN reference_key TEXT")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_seller_ledger_reference ON seller_ledger(reference_key)")
     if "original_unit_price_cents" not in oicols:
         db.execute("ALTER TABLE order_items ADD COLUMN original_unit_price_cents "
                    "INTEGER NOT NULL DEFAULT 0")

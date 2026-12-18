@@ -80,9 +80,23 @@ with app.test_client() as c:
           b'href="/category/electronics-hub">Electronics</a>' in c.get("/category/electronics").data)
     check("product renders", c.get("/product/test-product").status_code == 200)
 
+    assistant_token = token(c, "/assistant")
+    old_ai_key = os.environ.pop("OPENAI_API_KEY", None)
+    try:
+        assistant_response = c.post("/assistant/api", json={"message": "headphones"},
+            headers={"X-CSRF-Token": assistant_token})
+    finally:
+        if old_ai_key is not None:
+            os.environ["OPENAI_API_KEY"] = old_ai_key
+    assistant_data = assistant_response.get_json() or {}
+    check("shopping assistant catalogue fallback",
+          assistant_response.status_code == 200 and assistant_data.get("ok")
+          and any(p["name"] == "Test Headphones" for p in assistant_data.get("products", [])))
+    check("shopping assistant page renders", c.get("/assistant").status_code == 200)
+
     # --- Boys/Men + Girls/Women catalogue expansion ----------------------
     from apparel import APPAREL_SLUGS, SUBCATEGORIES
-    check("52 apparel subcategories defined", len(APPAREL_SLUGS) == 52,
+    check("58 apparel subcategories defined", len(APPAREL_SLUGS) == 58,
           str(len(APPAREL_SLUGS)))
     with app.app_context():
         missing = [s for s in APPAREL_SLUGS
@@ -170,11 +184,14 @@ with app.test_client() as c:
         user = query("SELECT * FROM users WHERE email=?", (email,), one=True)
     check("customer account created", bool(user and user["role"] == "customer"))
 
-    # --- storewide sale (default 50%) -------------------------------------
+    # --- storewide sale behaviour (explicitly enable for this test) -------
+    # Production default is intentionally OFF; enable it here to test discounts.
     with app.app_context():
-        from helpers import sale_price_cents, sale_state
+        from helpers import sale_price_cents, sale_state, set_setting as _set_sale
+        _set_sale("global_sale_enabled", "1")
+        _set_sale("global_sale_pct", "50")
         st = sale_state()
-        check("sale enabled by default at 50%", st["enabled"] and st["pct"] == 50)
+        check("sale can be enabled at 50%", st["enabled"] and st["pct"] == 50)
         check("sale price halves with half-up rounding",
               sale_price_cents(12999) == 6500 and sale_price_cents(101) == 51)
         check("sale price leaves input untouched",
@@ -223,10 +240,10 @@ with app.test_client() as c:
         oid = execute(
             """INSERT INTO orders(order_no,user_id,email,status,subtotal_cents,shipping_cents,
                  tax_cents,discount_cents,total_cents,currency,shipping_address,shipping_zone,
-                 tracking_no,carrier,paid_at)
+                 tracking_no,carrier,paid_at,whatsapp_opt_in)
                VALUES('GSTEST0001',?,?,'shipped',25998,599,0,0,26597,'USD',?,'United States',
-                 '1Z999','UPS',datetime('now'))""",
-            (uid, email, '{"full_name":"Smoke Buyer","line1":"1 Main St","city":"NY","country":"US"}'))
+                 '1Z999','UPS',datetime('now'),1)""",
+            (uid, email, '{"full_name":"Smoke Buyer","line1":"1 Main St","city":"NY","country":"US","phone":"+923001234567"}'))
         execute("""INSERT INTO order_items(order_id,product_id,name,variant_label,qty,
                      unit_price_cents,total_cents) VALUES(?,?,?,?,2,12999,25998)""",
                 (oid, pid, "Test Headphones", "Black"))
@@ -388,6 +405,7 @@ with app.test_client() as a:
     check("admin dashboard shows card payment records", dash.status_code == 200
           and b"Card payment records" in dash.data
           and b"Category targets" in dash.data)
+    check("admin WhatsApp outbox renders", a.get("/admin/notifications").status_code == 200)
 
     t = token(a, "/admin/payment-settings")
     r = a.post("/admin/payment-settings", data={
@@ -564,6 +582,24 @@ with app.test_client() as a:
         trk = query("SELECT carrier,tracking_no FROM orders WHERE id=?", (oid,), one=True)
     check("admin tracking update", trk["carrier"] == "DHL" and trk["tracking_no"] == "DHL123")
 
+    t = token(a, f"/admin/orders/{oid}")
+    ev = a.post(f"/admin/orders/{oid}", data={"csrf_token": t, "action": "shipment_event",
+        "event_status": "in_transit", "description": "Parcel scanned at sorting facility",
+        "location": "Lahore"})
+    with app.app_context():
+        event = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC",
+                      (oid,), one=True)
+    check("admin adds shipment timeline event", ev.status_code == 302 and event
+          and event["status"] == "in_transit" and event["source"] == "manual")
+    customer_order = c.get("/orders/GSTEST0001")
+    check("customer sees shipment timeline event",
+          customer_order.status_code == 200 and b"Parcel scanned at sorting facility" in customer_order.data)
+    with app.app_context():
+        queued = query("""SELECT * FROM notification_outbox
+            WHERE order_id=? AND template_key='shipment_update'""", (oid,), one=True)
+    check("WhatsApp shipment update queued only for opted-in order",
+          bool(queued) and queued["recipient"] == "+923001234567" and queued["status"] == "queued")
+
     t = token(a, "/admin/returns")
     a.post("/admin/returns", data={"csrf_token": t, "id": str(ret_id), "status": "approved"})
     with app.app_context():
@@ -613,6 +649,63 @@ with app.test_client() as a:
         check("admin can re-enable the sale", sale_state()["enabled"])
     check("sale badge returns after re-enable",
           b"pcard-sale" in c.get("/shop").data)
+
+    # Loyalty redemption is capped at half the item subtotal and is
+    # refunded proportionally when a partial refund is confirmed.
+    with app.app_context():
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?,20,'earn',?,'Test earned points')""",
+            (uid, oid, f"order:{oid}:earn"))
+        execute("UPDATE orders SET loyalty_points_redeemed=10 WHERE id=?", (oid,))
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?, -10,'redeem',?,'Test redeemed points')""",
+            (uid, oid, f"order:{oid}:redeem"))
+        from checkout import compute
+        sample = compute({"items":[{"unit_price_cents":10000,"original_unit_price_cents":10000,
+            "product_currency":"USD","qty":1}], "sale":None}, "US", loyalty_points=9999)
+    check("loyalty redemption capped at 50 percent of item subtotal",
+          sample["loyalty_points"] == 5000 and sample["loyalty_discount_usd"] == 5000)
+
+    t = token(a, "/admin/returns")
+    partial = a.post("/admin/returns", data={"csrf_token": t, "id": str(ret_id),
+        "status": "refunded", "refund_amount": "132.99"})
+    with app.app_context():
+        partial_row = query("SELECT refund_amount_cents,status FROM returns WHERE id=?",
+                            (ret_id,), one=True)
+        partial_reversal = query("""SELECT COALESCE(SUM(-points),0) points
+            FROM loyalty_ledger WHERE order_id=? AND entry_type='reversal'""",
+            (oid,), one=True)
+        partial_restore = query("""SELECT COALESCE(SUM(points),0) points
+            FROM loyalty_ledger WHERE order_id=? AND entry_type='redeem_refund'""",
+            (oid,), one=True)
+    check("partial refund is recorded in order currency",
+          partial.status_code == 302 and partial_row["status"] == "refunded"
+          and partial_row["refund_amount_cents"] == 13299)
+    check("partial refund proportionally reverses earned points",
+          partial_reversal["points"] == 10)
+    check("partial refund proportionally restores redeemed points",
+          partial_restore["points"] == 5)
+
+    # A second, distinct return can record the remaining amount and complete
+    # the full refund without issuing a second reversal for prior points.
+    with app.app_context():
+        ret2_id = execute("INSERT INTO returns(order_id,user_id,reason) VALUES(?,?,?)",
+                          (oid, uid, "Remaining order items"))
+    t = token(a, "/admin/returns")
+    full = a.post("/admin/returns", data={"csrf_token": t, "id": str(ret2_id),
+        "status": "refunded", "refund_amount": "132.98"})
+    with app.app_context():
+        reversal = query("""SELECT COALESCE(SUM(-points),0) points FROM loyalty_ledger
+            WHERE order_id=? AND entry_type='reversal'""", (oid,), one=True)
+        restored = query("""SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger
+            WHERE order_id=? AND entry_type='redeem_refund'""", (oid,), one=True)
+        final_order = query("SELECT status FROM orders WHERE id=?", (oid,), one=True)
+    check("full refund reconciles remaining earned points once",
+          full.status_code == 302 and reversal["points"] == 20)
+    check("full refund restores all redeemed points once", restored["points"] == 10)
+    check("cumulative confirmed refunds mark order refunded", final_order["status"] == "refunded")
 
 print(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
 if FAILS:
