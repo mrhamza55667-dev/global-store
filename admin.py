@@ -434,9 +434,10 @@ def order_detail(oid):
         return redirect(url_for("admin.order_detail", oid=oid))
     items = query("SELECT * FROM order_items WHERE order_id=?", (oid,))
     pay = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC", (oid,))
+    events = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC", (oid,))
     addr = json.loads(order["shipping_address"] or "{}")
     return render_template("admin/order_detail.html", order=order, items=items,
-                           payments=pay, address=addr, settings=all_settings())
+                           payments=pay, events=events, address=addr, settings=all_settings())
 
 
 # --------------------------------------------------------------------------- #
