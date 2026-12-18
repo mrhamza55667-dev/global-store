@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% import "_macros.html" as ui %}
+{% block heading %}Loyalty points{% endblock %}
+{% block content %}
+<section class="panel" style="margin-bottom:1rem">
+  <h2>Manual customer adjustment</h2>
+  <p class="muted">Positive points grant rewards; negative points deduct them. Every change is permanently recorded in the append-only ledger and admin audit log.</p>
+  <form method="post" class="form-grid">
+    {{ ui.csrf() }}
+    <label>Customer email<input type="email" name="email" required placeholder="customer@example.com"></label>
+    <label>Points (+ grant / − deduct)<input type="number" name="points" min="-1000000" max="1000000" step="1" required></label>
+    <label class="full">Reason<input type="text" name="note" maxlength="240" required placeholder="e.g. Customer support goodwill credit"></label>
+    <div><button class="btn btn-primary" type="submit">Save adjustment</button></div>
+  </form>
+</section>
+<section class="panel" style="margin-bottom:1rem">
+  <h2>Customer balances</h2>
+  <form method="get" class="inline-form"><input type="search" name="q" value="{{ search }}" placeholder="Search name or email"><button class="btn btn-ghost" type="submit">Search</button></form>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Email</th><th>Balance (points)</th></tr></thead><tbody>
+  {% for c in customers %}<tr><td>{{ c.full_name }}</td><td>{{ c.email }}</td><td><b>{{ c.balance }}</b></td></tr>{% else %}<tr><td colspan="3">No customers found.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="panel">
+  <h2>Recent ledger activity</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Customer</th><th>Entry</th><th>Points</th><th>Reason / reference</th></tr></thead><tbody>
+  {% for e in entries %}<tr><td>{{ e.created_at }}</td><td>{{ e.full_name }}<br><small>{{ e.email }}</small></td><td>{{ e.entry_type }}</td><td>{{ "%+d"|format(e.points) }}</td><td>{{ e.note }}<br><small>{{ e.reference_key }}</small></td></tr>{% else %}<tr><td colspan="5">No loyalty activity yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
