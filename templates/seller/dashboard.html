@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Seller Centre — GLOBAL STORE{% endblock %}
+{% block content %}
+<section class="container section-pad">
+  <span class="eyebrow">SELLER CENTRE</span><h1>{{ seller.store_name }}</h1>
+  <p>Account status: <strong>{{ seller.status|title }}</strong></p>
+  {% if seller.status == 'pending' %}<p>Your application is awaiting admin review. You can prepare your store profile while it is reviewed.</p>{% elif seller.status == 'rejected' or seller.status == 'suspended' %}<p>Seller listing access is currently disabled. Contact store support for review.</p>{% endif %}
+  <div class="stat-grid">
+    <div class="stat-card"><span>Total listings</span><strong>{{ counts.products }}</strong></div>
+    <div class="stat-card"><span>Awaiting review</span><strong>{{ counts.pending }}</strong></div>
+    <div class="stat-card"><span>Published</span><strong>{{ counts.live }}</strong></div>
+  </div>
+  {% if seller.status == 'approved' %}<p><a class="btn btn-primary" href="{{ url_for('marketplace.seller_product_new') }}">Add product</a></p>{% endif %}
+  <h2>Your product listings</h2>
+  {% if products %}
+  <div class="table-wrap"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Review</th><th>Visibility</th></tr></thead><tbody>
+  {% for p in products %}<tr><td>{{ p.name }}</td><td>{{ p.currency }} {{ p.base_price_cents }}</td><td>{{ p.stock }}</td><td>{{ p.moderation_status|title }}</td><td>{{ 'Live' if p.is_active else 'Hidden' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p>No seller listings yet.</p>{% endif %}
+</section>
+{% endblock %}
