@@ -235,15 +235,21 @@ def place_order():
          1 if f.get("whatsapp_opt_in") == "1" else 0,
          totals["loyalty_points"], totals["loyalty_discount"]))
     if totals["loyalty_points"]:
-        current_balance = _loyalty_balance(g.user["id"])
-        if current_balance < totals["loyalty_points"]:
+        # Atomic conditional insert: simultaneous checkout requests cannot
+        # spend the same points balance twice.
+        reference = f"order:{oid}:redeem"
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            SELECT ?,?,?,'redeem',?,'Points redeemed at checkout'
+            WHERE COALESCE((SELECT SUM(points) FROM loyalty_ledger WHERE user_id=?),0) >= ?""",
+            (g.user["id"], oid, -totals["loyalty_points"], reference,
+             g.user["id"], totals["loyalty_points"]))
+        debit = query("SELECT id FROM loyalty_ledger WHERE reference_key=?",
+                      (reference,), one=True)
+        if not debit:
             execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
             flash("Your points balance changed. Please try checkout again.", "error")
             return redirect(url_for("checkout.checkout"))
-        execute("""INSERT OR IGNORE INTO loyalty_ledger
-            (user_id,order_id,points,entry_type,reference_key,note)
-            VALUES(?,?,?,'redeem',?,'Points redeemed at checkout')""",
-            (g.user["id"], oid, -totals["loyalty_points"], f"order:{oid}:redeem"))
 
     for it, unit_usd, line_usd in totals["items"]:
         unit = convert_cents(unit_usd, "USD", totals["currency"])
