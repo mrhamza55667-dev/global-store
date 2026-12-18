@@ -341,6 +341,22 @@ CREATE TABLE IF NOT EXISTS shipment_events (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_shipment_events_order ON shipment_events(order_id, id DESC);
+CREATE TABLE IF NOT EXISTS notification_outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL DEFAULT 'whatsapp',
+    recipient TEXT NOT NULL,
+    template_key TEXT NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'queued',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sent_at TEXT,
+    UNIQUE(channel, order_id, template_key, recipient)
+);
+CREATE INDEX IF NOT EXISTS idx_notification_outbox_status ON notification_outbox(status, id);
+
 
 """
 
@@ -399,6 +415,8 @@ def init_db():
     if "moderation_status" not in pcols:
         db.execute("ALTER TABLE products ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'approved'")
     ocols = {r["name"] for r in db.execute("PRAGMA table_info(orders)")}
+    if "whatsapp_opt_in" not in ocols:
+        db.execute("ALTER TABLE orders ADD COLUMN whatsapp_opt_in INTEGER NOT NULL DEFAULT 0")
     if "payment_mode" not in ocols:
         db.execute("ALTER TABLE orders ADD COLUMN payment_mode TEXT NOT NULL DEFAULT 'live'")
     if "test_payment_status" not in ocols:
