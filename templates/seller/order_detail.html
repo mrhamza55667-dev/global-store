@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
 {% block title %}Seller Order {{ order.order_no }} — GLOBAL STORE{% endblock %}
 {% block content %}
 <section class="container section-pad">
@@ -12,7 +13,7 @@
   <td>{{ item.qty }}</td><td>{{ money(item.total_cents, item.currency) }}</td></tr>{% endfor %}</tbody></table></div>
   <h2>Shipment / fulfilment update</h2>
   <form method="post" class="form-card">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ ui.csrf() }}
     <label>Status</label>
     <select name="event_status" required>
       <option value="processing">Processing</option><option value="packed">Packed</option>
