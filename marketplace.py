@@ -1,0 +1,147 @@
+"""Seller centre and seller-application moderation.
+
+Seller-owned listings are isolated by seller_id and remain unpublished until
+an administrator approves them. Existing admin/imported products are unchanged.
+"""
+import re
+from decimal import Decimal, InvalidOperation
+
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+
+from db import execute, query
+from helpers import admin_required, login_required, log_action
+
+bp = Blueprint("marketplace", __name__)
+
+
+def _seller():
+    return query("SELECT * FROM seller_profiles WHERE user_id=?", (g.user["id"],), one=True)
+
+
+def _slug(value):
+    value = re.sub(r"[^a-z0-9]+", "-", (value or "").lower()).strip("-")
+    return value[:110] or "seller-product"
+
+
+def _unique_slug(value):
+    base = _slug(value)
+    candidate, suffix = base, 2
+    while query("SELECT id FROM products WHERE slug=?", (candidate,), one=True):
+        candidate = f"{base}-{suffix}"
+        suffix += 1
+    return candidate
+
+
+@bp.route("/seller/apply", methods=["GET", "POST"])
+@login_required
+def seller_apply():
+    profile = _seller()
+    if request.method == "POST":
+        if profile:
+            flash("Your seller application already exists.", "info")
+            return redirect(url_for("marketplace.seller_home"))
+        store_name = (request.form.get("store_name") or "").strip()
+        description = (request.form.get("description") or "").strip()
+        if len(store_name) < 3 or len(store_name) > 80:
+            flash("Store name must be between 3 and 80 characters.", "error")
+            return render_template("seller/apply.html"), 400
+        execute("INSERT INTO seller_profiles(user_id,store_name,description,status) VALUES(?,?,?,'pending')",
+                (g.user["id"], store_name, description[:1000]))
+        log_action("seller_application", store_name)
+        flash("Application submitted. Your store will stay inactive until reviewed.", "success")
+        return redirect(url_for("marketplace.seller_home"))
+    if profile:
+        return redirect(url_for("marketplace.seller_home"))
+    return render_template("seller/apply.html")
+
+
+@bp.route("/seller")
+@login_required
+def seller_home():
+    profile = _seller()
+    if not profile:
+        return redirect(url_for("marketplace.seller_apply"))
+    products = query("""SELECT id,name,slug,base_price_cents,currency,stock,is_active,
+                               moderation_status,created_at
+                          FROM products WHERE seller_id=? ORDER BY id DESC LIMIT 100""",
+                     (profile["id"],))
+    counts = {
+        "products": query("SELECT COUNT(*) n FROM products WHERE seller_id=?", (profile["id"],), one=True)["n"],
+        "pending": query("SELECT COUNT(*) n FROM products WHERE seller_id=? AND moderation_status='pending'", (profile["id"],), one=True)["n"],
+        "live": query("SELECT COUNT(*) n FROM products WHERE seller_id=? AND is_active=1 AND moderation_status='approved'", (profile["id"],), one=True)["n"],
+    }
+    return render_template("seller/dashboard.html", seller=profile, products=products, counts=counts)
+
+
+@bp.route("/seller/products/new", methods=["GET", "POST"])
+@login_required
+def seller_product_new():
+    profile = _seller()
+    if not profile:
+        return redirect(url_for("marketplace.seller_apply"))
+    if profile["status"] != "approved":
+        flash("Product listing is available after your seller account is approved.", "error")
+        return redirect(url_for("marketplace.seller_home"))
+    categories = query("SELECT id,name FROM categories ORDER BY name")
+    currencies = query("SELECT code,decimals FROM currencies WHERE active=1 ORDER BY code")
+    if request.method == "POST":
+        name = (request.form.get("name") or "").strip()
+        brand = (request.form.get("brand") or "").strip()
+        description = (request.form.get("description") or "").strip()
+        category_id = request.form.get("category_id", type=int)
+        currency = (request.form.get("currency") or "USD").upper()
+        image = (request.form.get("image_url") or "").strip()
+        try:
+            price = Decimal((request.form.get("price") or "").strip())
+            stock = int(request.form.get("stock") or "0")
+        except (InvalidOperation, ValueError):
+            price, stock = Decimal("-1"), -1
+        cur = next((c for c in currencies if c["code"] == currency), None)
+        cat = query("SELECT id FROM categories WHERE id=?", (category_id,), one=True)
+        if (len(name) < 3 or len(name) > 160 or not description or not cat or not cur
+                or price <= 0 or price > Decimal("100000000") or stock < 0 or stock > 1000000):
+            flash("Check product name, category, currency, price and stock.", "error")
+            return render_template("seller/product_new.html", categories=categories, currencies=currencies), 400
+        if image and not image.startswith(("https://", "http://")):
+            flash("Product image must be an HTTP or HTTPS URL.", "error")
+            return render_template("seller/product_new.html", categories=categories, currencies=currencies), 400
+        minor = int((price * (Decimal(10) ** int(cur["decimals"]))).quantize(Decimal("1")))
+        slug = _unique_slug(name)
+        pid = execute("""INSERT INTO products
+            (slug,name,brand,category_id,description,base_price_cents,currency,stock,
+             stock_mode,is_active,source,source_id,seller_id,moderation_status)
+            VALUES(?,?,?,?,?,?,?,?, 'exact',0,'seller',?,?,'pending')""",
+            (slug,name,brand,category_id,description,minor,currency,stock,
+             f"seller:{profile['id']}:{slug}",profile["id"]))
+        if image:
+            execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
+                    (pid,image,name))
+        log_action("seller_product_submitted", str(pid))
+        flash("Product submitted for review. It is not visible in the shop until approved.", "success")
+        return redirect(url_for("marketplace.seller_home"))
+    return render_template("seller/product_new.html", categories=categories, currencies=currencies)
+
+
+@bp.route("/admin/sellers")
+@admin_required
+def admin_sellers():
+    sellers = query("""SELECT s.*,u.email,u.full_name,
+        (SELECT COUNT(*) FROM products p WHERE p.seller_id=s.id) product_count
+        FROM seller_profiles s JOIN users u ON u.id=s.user_id ORDER BY s.id DESC""")
+    return render_template("admin/sellers.html", sellers=sellers)
+
+
+@bp.route("/admin/sellers/<int:sid>/review", methods=["POST"])
+@admin_required
+def admin_seller_review(sid):
+    status = (request.form.get("status") or "").lower()
+    if status not in ("approved", "rejected", "suspended"):
+        abort(400)
+    seller = query("SELECT * FROM seller_profiles WHERE id=?", (sid,), one=True)
+    if not seller:
+        abort(404)
+    execute("UPDATE seller_profiles SET status=?,reviewed_at=datetime('now') WHERE id=?",
+            (status,sid))
+    log_action("admin_seller_review", f"seller={sid};status={status}")
+    flash(f"Seller account {status}.", "success")
+    return redirect(url_for("marketplace.admin_sellers"))
