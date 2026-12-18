@@ -777,9 +777,10 @@ def order_detail(order_no):
     items = query("SELECT * FROM order_items WHERE order_id=?", (order["id"],))
     pay = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC", (order["id"],))
     ret = query("SELECT * FROM returns WHERE order_id=? ORDER BY id DESC", (order["id"],))
+    events = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC", (order["id"],))
     addr = json.loads(order["shipping_address"] or "{}")
     return render_template("order_detail.html", order=order, items=items,
-                           payments=pay, returns=ret, address=addr)
+                           payments=pay, returns=ret, events=events, address=addr)
 
 
 @bp.route("/orders/<order_no>/return", methods=["POST"])
