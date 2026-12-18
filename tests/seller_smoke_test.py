@@ -67,7 +67,7 @@ def run():
     assert admin.post(f"/admin/seller-products/{product['id']}/review",
         data={"csrf_token": t, "status": "approved"}).status_code == 302
     with app.app_context():
-        product = query("SELECT is_active,moderation_status FROM products WHERE id=?",
+        product = query("SELECT id,is_active,moderation_status FROM products WHERE id=?",
                         (product["id"],), one=True)
     assert product["is_active"] == 1 and product["moderation_status"] == "approved"
 
@@ -88,7 +88,7 @@ def run():
     assert admin.post(f"/admin/seller-products/{product['id']}/review",
         data={"csrf_token": t, "status": "approved"}).status_code == 302
     with app.app_context():
-        product = query("SELECT is_active FROM products WHERE id=?",
+        product = query("SELECT id,is_active FROM products WHERE id=?",
                         (product["id"],), one=True)
     assert product["is_active"] == 1
     print("Seller centre integration: PASS")
