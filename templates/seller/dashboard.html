@@ -17,7 +17,7 @@
     {% endfor %}
   {% else %}<p>No verified seller sales yet.</p>{% endif %}
   <p class="muted">Earnings are recorded after verified live payments. Payouts are not enabled until a supported payout provider and compliance checks are configured.</p>
-  {% if seller.status == 'approved' %}<p><a class="btn btn-primary" href="{{ url_for('marketplace.seller_product_new') }}">Add product</a></p>{% endif %}
+  {% if seller.status == 'approved' %}<p><a class="btn btn-primary" href="{{ url_for('marketplace.seller_product_new') }}">Add product</a> <a class="btn btn-secondary" href="{{ url_for('marketplace.seller_orders') }}">Manage orders</a></p>{% else %}<p><a class="btn btn-secondary" href="{{ url_for('marketplace.seller_orders') }}">View existing orders</a></p>{% endif %}
   <h2>Your product listings</h2>
   {% if products %}
   <div class="table-wrap"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Review</th><th>Visibility</th></tr></thead><tbody>
