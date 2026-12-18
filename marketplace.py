@@ -145,3 +145,36 @@ def admin_seller_review(sid):
     log_action("admin_seller_review", f"seller={sid};status={status}")
     flash(f"Seller account {status}.", "success")
     return redirect(url_for("marketplace.admin_sellers"))
+
+
+@bp.route("/admin/seller-products")
+@admin_required
+def admin_seller_products():
+    products = query("""SELECT p.*,s.store_name,u.email seller_email
+        FROM products p JOIN seller_profiles s ON s.id=p.seller_id
+        JOIN users u ON u.id=s.user_id
+        WHERE p.moderation_status IN ('pending','rejected')
+        ORDER BY p.id DESC LIMIT 300""")
+    return render_template("admin/seller_products.html", products=products)
+
+
+@bp.route("/admin/seller-products/<int:pid>/review", methods=["POST"])
+@admin_required
+def admin_seller_product_review(pid):
+    status = (request.form.get("status") or "").lower()
+    if status not in ("approved", "rejected"):
+        abort(400)
+    product = query("SELECT id,seller_id FROM products WHERE id=? AND source='seller'",
+                    (pid,), one=True)
+    if not product:
+        abort(404)
+    seller = query("SELECT status FROM seller_profiles WHERE id=?",
+                   (product["seller_id"],), one=True)
+    if not seller or seller["status"] != "approved":
+        flash("Approve the seller account before approving its listings.", "error")
+        return redirect(url_for("marketplace.admin_seller_products"))
+    execute("UPDATE products SET moderation_status=?,is_active=?,updated_at=datetime('now') WHERE id=?",
+            (status, 1 if status == "approved" else 0, pid))
+    log_action("admin_seller_product_review", f"product={pid};status={status}")
+    flash(f"Seller product {status}.", "success")
+    return redirect(url_for("marketplace.admin_seller_products"))
