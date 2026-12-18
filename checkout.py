@@ -304,6 +304,7 @@ def place_order():
                 url_for("checkout.paypal_cancel", order_no=order_no, _external=True))
         except Exception as e:
             release_stock(oid)
+            _release_redeemed_points(oid, "PayPal payment session could not be started")
             execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
             flash(f"PayPal could not start: {e}", "error")
             return redirect(url_for("checkout.checkout"))
