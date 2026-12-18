@@ -10,6 +10,13 @@
     <div class="stat-card"><span>Awaiting review</span><strong>{{ counts.pending }}</strong></div>
     <div class="stat-card"><span>Published</span><strong>{{ counts.live }}</strong></div>
   </div>
+  <h2>Seller earnings</h2>
+  {% if ledger %}
+    {% for balance in ledger %}
+      <div class="stat-card"><span>{{ balance.currency }} ledger balance</span><strong>{{ money(balance.balance, balance.currency) }}</strong><small>{{ balance.sales }} ledger entries</small></div>
+    {% endfor %}
+  {% else %}<p>No verified seller sales yet.</p>{% endif %}
+  <p class="muted">Earnings are recorded after verified live payments. Payouts are not enabled until a supported payout provider and compliance checks are configured.</p>
   {% if seller.status == 'approved' %}<p><a class="btn btn-primary" href="{{ url_for('marketplace.seller_product_new') }}">Add product</a></p>{% endif %}
   <h2>Your product listings</h2>
   {% if products %}
