@@ -2,6 +2,7 @@
 taxes, currencies, returns, settings, imports."""
 import json
 import re
+import uuid
 from decimal import Decimal, InvalidOperation
 
 from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template,
@@ -519,6 +520,55 @@ def customers():
         r["spent"] = spend.get(r["id"], 0)
     return render_template("admin/customers.html", customers=rows, settings=all_settings())
 
+
+# --------------------------------------------------------------------------- #
+# Customer loyalty ledger
+# --------------------------------------------------------------------------- #
+@bp.route("/loyalty", methods=["GET", "POST"])
+@admin_required
+def loyalty():
+    if request.method == "POST":
+        _csrf()
+        email = (request.form.get("email") or "").strip().lower()
+        note = (request.form.get("note") or "").strip()
+        try:
+            points = int(request.form.get("points") or 0)
+        except (TypeError, ValueError):
+            points = 0
+        customer = query("SELECT id,email,role FROM users WHERE lower(email)=?", (email,), one=True)
+        if not customer or customer["role"] != "customer":
+            flash("Customer account not found.", "error")
+        elif points == 0 or abs(points) > 1000000:
+            flash("Enter a non-zero adjustment between -1,000,000 and 1,000,000 points.", "error")
+        elif not note or len(note) > 240:
+            flash("A reason is required (maximum 240 characters).", "error")
+        else:
+            balance_row = query("SELECT COALESCE(SUM(points),0) balance FROM loyalty_ledger WHERE user_id=?", (customer["id"],), one=True)
+            balance = int(balance_row["balance"] or 0)
+            if balance + points < 0:
+                flash("Adjustment rejected: customer balance is too low.", "error")
+            else:
+                execute("""INSERT INTO loyalty_ledger
+                    (user_id,points,entry_type,reference_key,note)
+                    VALUES(?,?,'admin_adjustment',?,?)""",
+                    (customer["id"], points, "admin-adjust:" + uuid.uuid4().hex, note))
+                log_action("admin_loyalty_adjustment",
+                           f"user:{customer['id']} email:{customer['email']} points:{points} reason:{note}")
+                flash("Loyalty points adjustment saved to the audit ledger.", "success")
+        return redirect(url_for("admin.loyalty"))
+    search = (request.args.get("q") or "").strip()
+    args = []
+    where = "u.role='customer'"
+    if search:
+        where += " AND (u.email LIKE ? OR u.full_name LIKE ?)"
+        args.extend([f"%{search}%", f"%{search}%"])
+    customers = query(f"""SELECT u.id,u.full_name,u.email,
+        COALESCE((SELECT SUM(l.points) FROM loyalty_ledger l WHERE l.user_id=u.id),0) balance
+        FROM users u WHERE {where} ORDER BY u.id DESC LIMIT 100""", tuple(args))
+    entries = query("""SELECT l.*,u.email,u.full_name FROM loyalty_ledger l
+        JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 100""")
+    return render_template("admin/loyalty.html", customers=customers, entries=entries,
+                           search=search, settings=all_settings())
 
 # --------------------------------------------------------------------------- #
 # Coupons
