@@ -10,12 +10,20 @@ in WhatsApp Manager. No messages are sent until all settings are present.
 import json
 import os
 import sys
+import uuid
 
 import requests
+from flask import Flask
 
-from app import app
-from db import execute, init_db, query
+import config as app_config
+from db import close_db, execute, init_db, query
 from helpers import money
+
+# Minimal worker app: do not import the storefront's global app, because its
+# startup bootstrap intentionally resets some presentation settings.
+app = Flask(__name__)
+app.config.from_object(app_config)
+app.teardown_appcontext(close_db)
 
 
 def _config():
@@ -62,10 +70,13 @@ def send_pending(limit=25):
                           str(data.get("description", "")), str(data.get("location", ""))]
             # Claim before network I/O. Ambiguous failures are marked failed for
             # manual review rather than blindly retried and possibly duplicated.
-            claimed = execute("""UPDATE notification_outbox
-                SET status='sending',attempts=attempts+1
-                WHERE id=? AND status='queued'""", (row["id"],))
-            if not claimed:
+            claim = "sending:" + uuid.uuid4().hex
+            execute("""UPDATE notification_outbox
+                SET status=?,attempts=attempts+1
+                WHERE id=? AND status='queued'""", (claim, row["id"]))
+            state = query("SELECT status FROM notification_outbox WHERE id=?",
+                          (row["id"],), one=True)
+            if not state or state["status"] != claim:
                 continue
             body = {
                 "messaging_product": "whatsapp",
