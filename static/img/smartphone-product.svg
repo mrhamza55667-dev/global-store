@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="title">
+<title id="title">Smartphone product image</title>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eef4ff"/><stop offset="1" stop-color="#dce8f8"/></linearGradient>
+ <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#26354b"/><stop offset=".5" stop-color="#080f1c"/><stop offset="1" stop-color="#52647c"/></linearGradient>
+ <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72d6ff"/><stop offset=".45" stop-color="#5868e8"/><stop offset="1" stop-color="#151c43"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="28" stdDeviation="24" flood-color="#23334b" flood-opacity=".25"/></filter>
+</defs>
+<rect width="800" height="800" rx="56" fill="url(#bg)"/>
+<circle cx="640" cy="150" r="110" fill="#fff" opacity=".45"/><circle cx="150" cy="650" r="150" fill="#fff" opacity=".32"/>
+<g filter="url(#shadow)" transform="rotate(-9 405 400)">
+ <rect x="250" y="85" width="310" height="630" rx="52" fill="url(#body)" stroke="#8494aa" stroke-width="7"/>
+ <rect x="267" y="103" width="276" height="594" rx="39" fill="url(#screen)"/>
+ <path d="M267 500 Q390 365 543 430 V658 Q543 697 504 697 H306 Q267 697 267 658Z" fill="#111d45" opacity=".55"/>
+ <path d="M267 450 Q390 300 543 375 V520 Q400 430 267 560Z" fill="#a7f0ff" opacity=".25"/>
+ <rect x="355" y="112" width="100" height="24" rx="12" fill="#101827"/>
+ <circle cx="468" cy="124" r="7" fill="#34465e"/>
+ <rect x="370" y="675" width="70" height="5" rx="3" fill="#fff" opacity=".6"/>
+</g>
+<g transform="translate(525 500)" filter="url(#shadow)">
+ <rect x="0" y="0" width="112" height="190" rx="23" fill="#172438" stroke="#91a2b8" stroke-width="5"/>
+ <rect x="11" y="12" width="90" height="166" rx="16" fill="#31415b"/>
+ <circle cx="33" cy="38" r="15" fill="#0b1322" stroke="#8ea3be" stroke-width="4"/>
+ <circle cx="70" cy="38" r="15" fill="#0b1322" stroke="#8ea3be" stroke-width="4"/>
+ <circle cx="33" cy="78" r="15" fill="#0b1322" stroke="#8ea3be" stroke-width="4"/>
+</g>
+</svg>
