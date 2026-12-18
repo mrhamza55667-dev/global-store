@@ -422,7 +422,7 @@ def order_detail(oid):
         if action == "status":
             new = request.form.get("status")
             allowed = ("pending_payment", "paid", "processing", "shipped", "delivered",
-                       "cancelled", "refunded")
+                       "cancelled")
             if new in allowed:
                 execute("UPDATE orders SET status=? WHERE id=?", (new, oid))
                 if new == "refunded" and order["payment_mode"] == "live":
@@ -688,8 +688,11 @@ def returns():
             execute("UPDATE returns SET status=? WHERE id=?", (new, rid))
             flash("Return updated.", "success")
         elif new == "refunded":
+            if ret["status"] == "refunded":
+                flash("This return already has a confirmed refund record. Create a new return for another refund.", "error")
+                return redirect(url_for("admin.returns"))
             order = query("SELECT * FROM orders WHERE id=?", (ret["order_id"],), one=True)
-            if not order or order["payment_mode"] != "live" or order["status"] in ("pending_payment", "cancelled"):
+            if not order or order["payment_mode"] != "live" or order["status"] in ("pending_payment", "cancelled", "refunded"):
                 flash("Only paid live orders can have a refund recorded.", "error")
                 return redirect(url_for("admin.returns"))
             amount = Decimal("0")
