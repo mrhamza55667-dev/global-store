@@ -70,9 +70,9 @@ def seller_home():
         "pending": query("SELECT COUNT(*) n FROM products WHERE seller_id=? AND moderation_status='pending'", (profile["id"],), one=True)["n"],
         "live": query("SELECT COUNT(*) n FROM products WHERE seller_id=? AND is_active=1 AND moderation_status='approved'", (profile["id"],), one=True)["n"],
     }
-    ledger = query("""SELECT COALESCE(SUM(amount_cents),0) AS balance,
-        COUNT(*) AS sales FROM seller_ledger WHERE seller_id=?""",
-        (profile["id"],), one=True)
+    ledger = query("""SELECT currency, COALESCE(SUM(amount_cents),0) AS balance,
+        COUNT(*) AS sales FROM seller_ledger WHERE seller_id=? GROUP BY currency ORDER BY currency""",
+        (profile["id"],))
     return render_template("seller/dashboard.html", seller=profile, products=products,
                            counts=counts, ledger=ledger)
 
