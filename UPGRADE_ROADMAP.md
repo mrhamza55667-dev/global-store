@@ -94,8 +94,31 @@ These should be extended rather than duplicated.
 - Payout provider and legal/compliance configuration before seller payouts.
 - A trusted exchange-rate source and refresh policy.
 
-## Current status
+## Current status (branch implementation)
 
-- Upgrade branch created from the existing `main` branch.
-- Repository architecture and project-specific preservation rules reviewed.
+- Upgrade branch created from the existing `main` branch; main remains unchanged.
+- Seller application, admin review, seller-only listing creation, product moderation, seller suspension/unpublishing, and seller dashboard are implemented.
+- Seller commission percentage and net amount are snapshotted on each order line; seller ledger entries are credited only after verified live payment and are idempotent.
+- Customer loyalty points are awarded only after verified live payment; full-refund status creates an idempotent points reversal. Checkout redemption is not implemented.
+- Shipment event timeline is available to admins and customers; manual events are clearly labelled.
+- AI shopping assistant has a catalogue-only fallback and optional OpenAI-compatible provider. It only sends the public catalogue subset and question, not account/order/payment data.
+- WhatsApp consent is explicit at checkout; paid-order and shipment updates are queued only for opted-in customers with valid E.164 numbers. A secured Cloud API worker and admin outbox monitor are included. Messages are not sent until credentials and approved templates are configured.
+- Smoke tests now cover the assistant fallback, shipment timeline, opt-in outbox, seller suspension, and seller commission ledger. Latest CI must pass on the final branch head before merge.
+- Still outstanding: seller order fulfilment workspace and payout integration; loyalty redemption/adjustments and partial-refund handling; scheduled supplier sync with per-source checkpoints/retries; exchange-rate source, timestamps and stale-rate controls; carrier API verification.
 - No production database migration, deployment, or live customer notification has been run.
+
+## WhatsApp worker configuration
+
+Configure these as server-side environment variables only (never in browser code):
+
+- `WHATSAPP_ACCESS_TOKEN`
+- `WHATSAPP_PHONE_NUMBER_ID`
+- `WHATSAPP_ORDER_TEMPLATE` — approved template with two body text placeholders: order number and formatted total.
+- `WHATSAPP_SHIPMENT_TEMPLATE` — approved template with four body text placeholders: order number, status, description, and location.
+- Optional: `WHATSAPP_TEMPLATE_LANGUAGE` (default `en_US`) and `WHATSAPP_API_VERSION` (default `v22.0`).
+
+Run `python whatsapp_worker.py` from a secured worker environment after configuring credentials and templates. The worker does not send messages when required settings are missing; ambiguous provider failures are marked for manual review instead of blindly retried.
+
+## AI assistant configuration
+
+Optional server-side variables: `OPENAI_API_KEY`, `OPENAI_BASE_URL` (default OpenAI chat completions endpoint), and `OPENAI_MODEL` (default `gpt-4o-mini`). Without a key, the assistant uses the catalogue search fallback.
