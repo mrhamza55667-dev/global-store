@@ -134,8 +134,10 @@ def seller_order_detail(order_no):
         log_action("seller_shipment_event", f"seller={profile['id']};order={order_no};status={status}")
         flash("Shipment timeline update customer ko show ho gayi.", "success")
         return redirect(url_for("marketplace.seller_order_detail", order_no=order_no))
-    items = query("""SELECT id,name,variant_label,qty,unit_price_cents,total_cents,currency
-        FROM order_items WHERE order_id=? AND seller_id=? ORDER BY id""",
+    items = query("""SELECT oi.id,oi.name,oi.variant_label,oi.qty,
+        oi.unit_price_cents,oi.total_cents,o.currency AS currency
+        FROM order_items oi JOIN orders o ON o.id=oi.order_id
+        WHERE oi.order_id=? AND oi.seller_id=? ORDER BY oi.id""",
         (order["id"], profile["id"]))
     events = query("SELECT * FROM shipment_events WHERE order_id=? ORDER BY id DESC",
                    (order["id"],))
