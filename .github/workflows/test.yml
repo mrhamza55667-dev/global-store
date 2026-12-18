@@ -22,5 +22,7 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q .
-      - name: Run isolated smoke tests
+      - name: Run existing isolated smoke tests
         run: python tests/smoke_test.py
+      - name: Run seller centre integration tests
+        run: python tests/seller_smoke_test.py
