@@ -104,7 +104,8 @@ These should be extended rather than duplicated.
 - AI shopping assistant has a catalogue-only fallback and optional OpenAI-compatible provider. It only sends the public catalogue subset and question, not account/order/payment data.
 - WhatsApp consent is explicit at checkout; paid-order and shipment updates are queued only for opted-in customers with valid E.164 numbers. A secured Cloud API worker and admin outbox monitor are included. Messages are not sent until credentials and approved templates are configured.
 - Smoke tests now cover the assistant fallback, shipment timeline, opt-in outbox, seller suspension, and seller commission ledger. Latest CI must pass on the final branch head before merge.
-- Still outstanding: seller order fulfilment workspace and payout integration; loyalty redemption/adjustments and partial-refund handling; scheduled supplier sync with per-source checkpoints/retries; exchange-rate source, timestamps and stale-rate controls; carrier API verification.
+- Seller order fulfilment workspace now lists only a seller's own live order lines, supports audited manual shipment updates and tracking details, and deliberately hides customer contact/address and payment data. Seller-entered events are labelled manual, not carrier-verified.
+- Still outstanding: payout integration; loyalty redemption/adjustments and partial-refund handling; scheduled supplier sync with per-source checkpoints/retries; exchange-rate source, timestamps and stale-rate controls; carrier API verification.
 - No production database migration, deployment, or live customer notification has been run.
 
 ## WhatsApp worker configuration
