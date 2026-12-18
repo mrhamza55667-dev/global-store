@@ -431,6 +431,21 @@ def order_detail(oid):
                     ((request.form.get("tracking_no") or "").strip(),
                      (request.form.get("carrier") or "").strip(), oid))
             flash("Tracking saved.", "success")
+        elif action == "shipment_event":
+            event_status = (request.form.get("event_status") or "").strip().lower()
+            description = (request.form.get("description") or "").strip()
+            location = (request.form.get("location") or "").strip()
+            allowed_events = ("processing", "shipped", "in_transit", "out_for_delivery",
+                              "delivered", "exception", "returned")
+            if event_status not in allowed_events or not description or len(description) > 500 or len(location) > 160:
+                flash("Enter a valid shipment event, description and location.", "error")
+            else:
+                execute("""INSERT INTO shipment_events
+                    (order_id,status,description,location,source,created_by)
+                    VALUES(?,?,?,?, 'manual', ?)""",
+                    (oid, event_status, description, location, g.user["id"]))
+                log_action("shipment_event_added", f"order={order['order_no']};status={event_status}")
+                flash("Shipment update added to the customer timeline.", "success")
         return redirect(url_for("admin.order_detail", oid=oid))
     items = query("SELECT * FROM order_items WHERE order_id=?", (oid,))
     pay = query("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC", (oid,))
