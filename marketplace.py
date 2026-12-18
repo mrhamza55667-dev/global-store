@@ -4,6 +4,7 @@ Seller-owned listings are isolated by seller_id and remain unpublished until
 an administrator approves them. Existing admin/imported products are unchanged.
 """
 import re
+import json
 import os
 import time
 import requests
