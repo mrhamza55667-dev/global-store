@@ -80,6 +80,20 @@ with app.test_client() as c:
           b'href="/category/electronics-hub">Electronics</a>' in c.get("/category/electronics").data)
     check("product renders", c.get("/product/test-product").status_code == 200)
 
+    assistant_token = token(c, "/assistant")
+    old_ai_key = os.environ.pop("OPENAI_API_KEY", None)
+    try:
+        assistant_response = c.post("/assistant/api", json={"message": "headphones"},
+            headers={"X-CSRF-Token": assistant_token})
+    finally:
+        if old_ai_key is not None:
+            os.environ["OPENAI_API_KEY"] = old_ai_key
+    assistant_data = assistant_response.get_json() or {}
+    check("shopping assistant catalogue fallback",
+          assistant_response.status_code == 200 and assistant_data.get("ok")
+          and any(p["name"] == "Test Headphones" for p in assistant_data.get("products", [])))
+    check("shopping assistant page renders", c.get("/assistant").status_code == 200)
+
     # --- Boys/Men + Girls/Women catalogue expansion ----------------------
     from apparel import APPAREL_SLUGS, SUBCATEGORIES
     check("58 apparel subcategories defined", len(APPAREL_SLUGS) == 58,
