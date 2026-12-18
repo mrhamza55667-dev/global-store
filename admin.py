@@ -459,7 +459,7 @@ def order_detail(oid):
                     try:
                         shipping = json.loads(order["shipping_address"] or "{}")
                         phone = re.sub(r"[^0-9+]", "", shipping.get("phone") or "")
-                        if re.fullmatch(r"\\+[1-9][0-9]{7,14}", phone):
+                        if re.fullmatch(r"\+[1-9][0-9]{7,14}", phone):
                             execute("""INSERT OR IGNORE INTO notification_outbox
                                 (order_id,recipient,template_key,payload)
                                 VALUES(?,?, 'shipment_update', ?)""",
