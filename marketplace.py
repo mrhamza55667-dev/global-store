@@ -244,7 +244,7 @@ def shopping_assistant_api():
     public_products = [{
         "name": p["name"], "brand": p["brand"], "price": p["base_price_cents"],
         "currency": p["currency"], "price_label": money(p["base_price_cents"], p["currency"]), "available": bool(p["stock"] > 0),
-        "stock_mode": p["stock_mode"], "url": url_for("catalog.product", slug=p["slug"], _external=True)
+        "stock_mode": p["stock_mode"], "url": url_for("catalog.product_detail", slug=p["slug"], _external=True)
     } for p in products]
 
     api_key = os.environ.get("OPENAI_API_KEY", "").strip()
