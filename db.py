@@ -205,7 +205,10 @@ CREATE TABLE IF NOT EXISTS order_items (
     qty INTEGER NOT NULL DEFAULT 1,
     unit_price_cents INTEGER NOT NULL DEFAULT 0,
     original_unit_price_cents INTEGER NOT NULL DEFAULT 0,  -- before storewide sale
-    total_cents INTEGER NOT NULL DEFAULT 0
+    total_cents INTEGER NOT NULL DEFAULT 0,
+    seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL,
+    commission_pct REAL NOT NULL DEFAULT 0,
+    seller_net_cents INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS payments (
@@ -312,6 +315,7 @@ CREATE TABLE IF NOT EXISTS seller_ledger (
     amount_cents INTEGER NOT NULL DEFAULT 0,
     currency TEXT NOT NULL DEFAULT 'USD',
     note TEXT DEFAULT '',
+    reference_key TEXT UNIQUE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_seller_ledger_seller ON seller_ledger(seller_id, id DESC);
@@ -407,6 +411,16 @@ def init_db():
     if "sale_pct" not in ocols:
         db.execute("ALTER TABLE orders ADD COLUMN sale_pct INTEGER NOT NULL DEFAULT 0")
     oicols = {r["name"] for r in db.execute("PRAGMA table_info(order_items)")}
+    if "seller_id" not in oicols:
+        db.execute("ALTER TABLE order_items ADD COLUMN seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL")
+    if "commission_pct" not in oicols:
+        db.execute("ALTER TABLE order_items ADD COLUMN commission_pct REAL NOT NULL DEFAULT 0")
+    if "seller_net_cents" not in oicols:
+        db.execute("ALTER TABLE order_items ADD COLUMN seller_net_cents INTEGER NOT NULL DEFAULT 0")
+    slcols = {r["name"] for r in db.execute("PRAGMA table_info(seller_ledger)")}
+    if "reference_key" not in slcols:
+        db.execute("ALTER TABLE seller_ledger ADD COLUMN reference_key TEXT")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_seller_ledger_reference ON seller_ledger(reference_key)")
     if "original_unit_price_cents" not in oicols:
         db.execute("ALTER TABLE order_items ADD COLUMN original_unit_price_cents "
                    "INTEGER NOT NULL DEFAULT 0")
