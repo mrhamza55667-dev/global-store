@@ -630,6 +630,22 @@ with app.test_client() as a:
     check("sale badge returns after re-enable",
           b"pcard-sale" in c.get("/shop").data)
 
+    # Fully refunded live orders reverse previously earned loyalty points once.
+    with app.app_context():
+        execute("""INSERT OR IGNORE INTO loyalty_ledger
+            (user_id,order_id,points,entry_type,reference_key,note)
+            VALUES(?,?,20,'earn',?,'Test earned points')""",
+            (uid, oid, f"order:{oid}:earn"))
+    t = token(a, f"/admin/orders/{oid}")
+    a.post(f"/admin/orders/{oid}", data={"csrf_token": t, "action": "status",
+                                         "status": "refunded"})
+    with app.app_context():
+        reversal = query("""SELECT points FROM loyalty_ledger
+            WHERE order_id=? AND reference_key=?""",
+            (oid, f"order:{oid}:refund-reversal"), one=True)
+    check("refunded order reverses loyalty points once",
+          bool(reversal) and reversal["points"] == -20)
+
 print(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
 if FAILS:
     print("Failures:", *FAILS, sep="\n  - ")
