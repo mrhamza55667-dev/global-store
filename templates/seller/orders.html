@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Seller Orders — GLOBAL STORE{% endblock %}
+{% block content %}
+<section class="container section-pad">
+  <span class="eyebrow">SELLER CENTRE</span>
+  <h1>Your orders</h1>
+  <p>Yahan sirf aapke products wali live orders nazar aayengi.</p>
+  <p><a href="{{ url_for('marketplace.seller_home') }}">← Seller dashboard</a></p>
+  {% if orders %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Order</th><th>Your items</th><th>Your subtotal</th><th>Order status</th><th>Date</th><th></th></tr></thead>
+    <tbody>{% for o in orders %}
+      <tr><td>{{ o.order_no }}</td><td>{{ o.line_count }}</td>
+      <td>{{ money(o.seller_subtotal, o.currency) }}</td><td>{{ o.status|title }}</td>
+      <td>{{ o.created_at }}</td><td><a href="{{ url_for('marketplace.seller_order_detail', order_no=o.order_no) }}">Manage</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Abhi aapke koi verified live orders nahi hain.</p>{% endif %}
+</section>
+{% endblock %}
