@@ -292,7 +292,30 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail TEXT DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-"""
+
+-- Additive marketplace tables. Existing customer/admin records remain untouched.
+CREATE TABLE IF NOT EXISTS seller_profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    store_name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    commission_pct REAL NOT NULL DEFAULT 10.0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reviewed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS seller_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_id INTEGER NOT NULL REFERENCES seller_profiles(id) ON DELETE CASCADE,
+    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+    entry_type TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'USD',
+    note TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_seller_ledger_seller ON seller_ledger(seller_id, id DESC);
+""
 
 
 def _using_turso():
@@ -344,6 +367,10 @@ def init_db():
     pcols = {r["name"] for r in db.execute("PRAGMA table_info(products)")}
     if "stock_mode" not in pcols:
         db.execute("ALTER TABLE products ADD COLUMN stock_mode TEXT NOT NULL DEFAULT 'exact'")
+    if "seller_id" not in pcols:
+        db.execute("ALTER TABLE products ADD COLUMN seller_id INTEGER REFERENCES seller_profiles(id) ON DELETE SET NULL")
+    if "moderation_status" not in pcols:
+        db.execute("ALTER TABLE products ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'approved'")
     ocols = {r["name"] for r in db.execute("PRAGMA table_info(orders)")}
     if "payment_mode" not in ocols:
         db.execute("ALTER TABLE orders ADD COLUMN payment_mode TEXT NOT NULL DEFAULT 'live'")
