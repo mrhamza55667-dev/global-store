@@ -54,6 +54,27 @@
       </form>
     </section>
     <section class="panel">
+      <div class="panel-head"><h2>Add shipment update</h2></div>
+      <form method="post" class="form-grid">
+        {{ ui.csrf() }}<input type="hidden" name="action" value="shipment_event">
+        <label>Status
+          <select name="event_status" required>
+            <option value="processing">Processing</option><option value="shipped">Shipped</option>
+            <option value="in_transit">In transit</option><option value="out_for_delivery">Out for delivery</option>
+            <option value="delivered">Delivered</option><option value="exception">Delivery exception</option>
+            <option value="returned">Returned</option>
+          </select>
+        </label>
+        <label>Location (optional)<input name="location" maxlength="160"></label>
+        <label>Update description<textarea name="description" maxlength="500" required></textarea></label>
+        <button class="btn btn-dark btn-sm" type="submit">Add timeline event</button>
+      </form>
+      <div class="panel-head" style="margin-top:16px"><h2>Shipment timeline</h2></div>
+      {% for event in events %}
+        <div class="mini-row"><span><b>{{ event.status|replace('_',' ')|title }}</b><br>{{ event.description }}{% if event.location %}<br><small>{{ event.location }}</small>{% endif %}<br><small>{{ event.created_at }} · {{ event.source|title }}</small></span></div>
+      {% else %}<p class="muted">No shipment events recorded.</p>{% endfor %}
+    </section>
+    <section class="panel">
       <div class="panel-head"><h2>Payments</h2></div>
         {% for pay in payments %}
         <div class="mini-row"><span>{% if pay.provider == 'test' %}ATM / Debit-Credit Card{% else %}{{ pay.provider|title }}{% endif %} · <code>{{ (pay.provider_ref or 'no reference')[:18] }}</code></span><b>{{ pay.status|replace('_',' ')|title }}</b></div>
