@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from db import execute, query
-from helpers import admin_required, login_required, log_action
+from helpers import admin_required, login_required, log_action, money
 
 bp = Blueprint("marketplace", __name__)
 
@@ -243,7 +243,7 @@ def shopping_assistant_api():
         tuple(args))
     public_products = [{
         "name": p["name"], "brand": p["brand"], "price": p["base_price_cents"],
-        "currency": p["currency"], "available": bool(p["stock"] > 0),
+        "currency": p["currency"], "price_label": money(p["base_price_cents"], p["currency"]), "available": bool(p["stock"] > 0),
         "stock_mode": p["stock_mode"], "url": url_for("catalog.product", slug=p["slug"], _external=True)
     } for p in products]
 
