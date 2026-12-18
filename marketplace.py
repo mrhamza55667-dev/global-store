@@ -142,6 +142,12 @@ def admin_seller_review(sid):
         abort(404)
     execute("UPDATE seller_profiles SET status=?,reviewed_at=datetime('now') WHERE id=?",
             (status,sid))
+    # A rejected or suspended seller must not keep selling already-approved
+    # listings. Preserve moderation state so an admin can reactivate listings
+    # after the seller account is approved again.
+    if status != "approved":
+        execute("UPDATE products SET is_active=0,updated_at=datetime('now') WHERE seller_id=?",
+                (sid,))
     log_action("admin_seller_review", f"seller={sid};status={status}")
     flash(f"Seller account {status}.", "success")
     return redirect(url_for("marketplace.admin_sellers"))
@@ -153,7 +159,7 @@ def admin_seller_products():
     products = query("""SELECT p.*,s.store_name,u.email seller_email
         FROM products p JOIN seller_profiles s ON s.id=p.seller_id
         JOIN users u ON u.id=s.user_id
-        WHERE p.moderation_status IN ('pending','rejected')
+        WHERE p.moderation_status IN ('pending','rejected') OR p.is_active=0
         ORDER BY p.id DESC LIMIT 300""")
     return render_template("admin/seller_products.html", products=products)
 
