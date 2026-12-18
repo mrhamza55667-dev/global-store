@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% block title %}Seller Applications{% endblock %}
+{% block heading %}Seller Applications{% endblock %}
+{% block content %}
+<p>Review seller applications before enabling product submissions. Approval does not automatically publish any product.</p>
+<div class="table-wrap"><table><thead><tr><th>Store</th><th>Owner</th><th>Email</th><th>Products</th><th>Status</th><th>Review</th></tr></thead><tbody>
+{% for s in sellers %}<tr><td><strong>{{ s.store_name }}</strong><br><small>{{ s.description }}</small></td><td>{{ s.full_name }}</td><td>{{ s.email }}</td><td>{{ s.product_count }}</td><td>{{ s.status|title }}</td><td>
+<form method="post" action="{{ url_for('marketplace.admin_seller_review', sid=s.id) }}" style="display:flex;gap:6px;flex-wrap:wrap">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="btn btn-primary btn-sm" name="status" value="approved">Approve</button>
+<button class="btn btn-ghost btn-sm" name="status" value="rejected">Reject</button>
+<button class="btn btn-ghost btn-sm" name="status" value="suspended">Suspend</button>
+</form></td></tr>{% else %}<tr><td colspan="6">No seller applications yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
