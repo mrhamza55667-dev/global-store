@@ -191,14 +191,15 @@ def place_order():
         """INSERT INTO orders(order_no,user_id,email,status,payment_mode,test_payment_status,
              subtotal_cents,shipping_cents,tax_cents,discount_cents,
              sale_discount_cents,sale_pct,total_cents,currency,
-             shipping_address,shipping_zone,coupon_code)
-           VALUES(?,?,?,'pending_payment',?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+             shipping_address,shipping_zone,coupon_code,whatsapp_opt_in)
+           VALUES(?,?,?,'pending_payment',?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (order_no, g.user["id"], g.user["email"], "test" if is_test else "live",
          "created" if is_test else "", totals["subtotal"], totals["shipping"],
          totals["tax"], totals["discount"], totals["sale_discount"],
          totals["sale_pct"], totals["total"], totals["currency"],
          json.dumps(address), totals["shipping_zone"]["name"],
-         code if totals["discount_usd"] else ""))
+         code if totals["discount_usd"] else "",
+         1 if f.get("whatsapp_opt_in") == "1" else 0))
     for it, unit_usd, line_usd in totals["items"]:
         unit = convert_cents(unit_usd, "USD", totals["currency"])
         original_unit = it.get("original_unit_display") or unit
@@ -582,6 +583,22 @@ def mark_order_paid(order_no, provider, provider_ref, raw=None):
             (provider_ref, json.dumps(raw or {}), order["id"], provider))
     # Reward points are issued only after a verified live gateway payment.
     # 1 point per whole USD spent; the unique reference prevents duplicates.
+    if order["payment_mode"] == "live" and order["whatsapp_opt_in"]:
+        # Queue only with explicit checkout consent and an E.164 phone number.
+        # Sending is a separate worker and remains disabled until Cloud API secrets
+        # and approved templates are configured.
+        try:
+            shipping = json.loads(order["shipping_address"] or "{}")
+            phone = re.sub(r"[^0-9+]", "", shipping.get("phone") or "")
+            if re.fullmatch(r"\\+[1-9][0-9]{7,14}", phone):
+                execute("""INSERT OR IGNORE INTO notification_outbox
+                    (order_id,recipient,template_key,payload)
+                    VALUES(?,?, 'order_confirmation', ?)""",
+                    (order["id"], phone, json.dumps({
+                        "order_no": order["order_no"], "total_cents": order["total_cents"],
+                        "currency": order["currency"]})))
+        except Exception:
+            log_action("whatsapp_queue_error", order_no)
     if order["payment_mode"] == "live":
         # Credit seller balances only after the gateway has verified payment.
         # Per-order/seller references make webhook retries idempotent.
