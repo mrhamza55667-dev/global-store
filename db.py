@@ -315,6 +315,17 @@ CREATE TABLE IF NOT EXISTS seller_ledger (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_seller_ledger_seller ON seller_ledger(seller_id, id DESC);
+CREATE TABLE IF NOT EXISTS loyalty_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+    points INTEGER NOT NULL,
+    entry_type TEXT NOT NULL,
+    reference_key TEXT UNIQUE NOT NULL,
+    note TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_loyalty_user ON loyalty_ledger(user_id, id DESC);
 ""
 
 
