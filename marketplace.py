@@ -178,3 +178,14 @@ def admin_seller_product_review(pid):
     log_action("admin_seller_product_review", f"product={pid};status={status}")
     flash(f"Seller product {status}.", "success")
     return redirect(url_for("marketplace.admin_seller_products"))
+
+
+@bp.route("/account/rewards")
+@login_required
+def customer_rewards():
+    balance = query("SELECT COALESCE(SUM(points),0) points FROM loyalty_ledger WHERE user_id=?",
+                    (g.user["id"],), one=True)["points"]
+    entries = query("""SELECT l.*,o.order_no FROM loyalty_ledger l
+        LEFT JOIN orders o ON o.id=l.order_id
+        WHERE l.user_id=? ORDER BY l.id DESC LIMIT 100""", (g.user["id"],))
+    return render_template("account/rewards.html", points=balance, entries=entries)
