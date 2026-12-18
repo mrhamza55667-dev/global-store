@@ -103,6 +103,7 @@
               <div class="dropdown-head">{{ current_user.full_name }}</div>
               <a href="{{ url_for('auth.account') }}">{{ t('account') }}</a>
               <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+              <a href="{{ url_for('marketplace.customer_rewards') }}">My rewards</a>
               <a href="{{ url_for('marketplace.seller_home') }}">Seller centre</a>
               {% if current_user.role == 'admin' %}
                 <a href="{{ url_for('admin.dashboard') }}">{{ t('admin') }}</a>
@@ -142,6 +143,7 @@
     {% endfor %}
     <a href="{{ url_for('cart.wishlist') }}">{{ t('wishlist') }}</a>
     <a href="{{ url_for('checkout.orders') }}">{{ t('orders') }}</a>
+    {% if current_user %}<a href="{{ url_for('marketplace.customer_rewards') }}">My rewards</a>{% endif %}
     {% if current_user %}
       <a href="{{ url_for('auth.account') }}">{{ t('account') }}</a>
       <a href="{{ url_for('marketplace.seller_home') }}">Seller centre</a>
