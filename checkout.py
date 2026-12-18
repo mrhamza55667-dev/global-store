@@ -215,6 +215,9 @@ def place_order():
         return redirect(url_for("checkout.checkout"))
 
     is_test = provider == "test"
+    if is_test and totals["loyalty_points"]:
+        flash("Loyalty redemption is available on live payments only.", "error")
+        return redirect(url_for("checkout.checkout"))
     order_no = gen_order_no()
     oid = execute(
         """INSERT INTO orders(order_no,user_id,email,status,payment_mode,test_payment_status,
@@ -279,6 +282,7 @@ def place_order():
                 url_for("checkout.stripe_cancel", order_no=order_no, _external=True))
         except Exception as e:
             release_stock(oid)
+            _release_redeemed_points(oid, "Payment session could not be started") 
             execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
             flash(f"Payment could not start: {e}", "error")
             return redirect(url_for("checkout.checkout"))
@@ -809,6 +813,7 @@ def paypal_cancel(order_no):
                   (order_no, g.user["id"]), one=True)
     if order and order["status"] == "pending_payment":
         release_stock(order["id"])
+        _release_redeemed_points(order["id"])
         execute("UPDATE orders SET status='cancelled' WHERE id=?", (order["id"],))
     flash("Payment cancelled — your order was not charged.", "error")
     return redirect(url_for("checkout.order_detail", order_no=order_no))
