@@ -1,0 +1,77 @@
+"""Isolated seller-centre integration test."""
+import os
+import re
+import sys
+import tempfile
+import uuid
+
+TMP = tempfile.mkdtemp(prefix="gs-seller-test-")
+os.environ["DATABASE_PATH"] = os.path.join(TMP, "seller.db")
+os.environ["SECRET_KEY"] = "seller-test-secret"
+os.environ["ADMIN_EMAIL"] = "admin@seller-test.local"
+os.environ["ADMIN_PASSWORD"] = "AdminStrongPass123"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app import app
+from db import query
+
+TOKEN = re.compile(rb'name="csrf_token" value="([^"]+)"')
+
+
+def token(client, path):
+    response = client.get(path)
+    match = TOKEN.search(response.data)
+    assert match, f"CSRF token missing on {path}"
+    return match.group(1).decode()
+
+
+def run():
+    seller = app.test_client()
+    admin = app.test_client()
+    email = f"seller-{uuid.uuid4().hex[:8]}@example.test"
+
+    t = token(seller, "/register")
+    assert seller.post("/register", data={"csrf_token": t, "full_name": "Test Seller",
+        "email": email, "password": "StrongPass123"}).status_code == 302
+
+    t = token(seller, "/seller/apply")
+    assert seller.post("/seller/apply", data={"csrf_token": t,
+        "store_name": "Test Seller Store", "description": "Integration test"}).status_code == 302
+
+    with app.app_context():
+        profile = query("SELECT * FROM seller_profiles WHERE user_id=(SELECT id FROM users WHERE email=?)",
+                        (email,), one=True)
+        category = query("SELECT id FROM categories WHERE slug='electronics'", one=True)
+    assert profile and profile["status"] == "pending"
+    assert seller.get("/seller/products/new").status_code == 302
+
+    t = token(admin, "/login")
+    assert admin.post("/login", data={"csrf_token": t, "email": "admin@seller-test.local",
+        "password": "AdminStrongPass123"}).status_code == 302
+    t = token(admin, "/admin/sellers")
+    assert admin.post(f"/admin/sellers/{profile['id']}/review",
+        data={"csrf_token": t, "status": "approved"}).status_code == 302
+
+    t = token(seller, "/seller/products/new")
+    assert seller.post("/seller/products/new", data={"csrf_token": t,
+        "name": "Seller Test Headphones", "brand": "Test Audio",
+        "category_id": str(category["id"]), "price": "25.00", "currency": "USD",
+        "stock": "4", "description": "Supplier-verified test product."}).status_code == 302
+
+    with app.app_context():
+        product = query("SELECT * FROM products WHERE name='Seller Test Headphones'", one=True)
+    assert product and product["seller_id"] == profile["id"]
+    assert product["moderation_status"] == "pending" and product["is_active"] == 0
+
+    t = token(admin, "/admin/seller-products")
+    assert admin.post(f"/admin/seller-products/{product['id']}/review",
+        data={"csrf_token": t, "status": "approved"}).status_code == 302
+    with app.app_context():
+        product = query("SELECT is_active,moderation_status FROM products WHERE id=?",
+                        (product["id"],), one=True)
+    assert product["is_active"] == 1 and product["moderation_status"] == "approved"
+    print("Seller centre integration: PASS")
+
+
+if __name__ == "__main__":
+    run()
