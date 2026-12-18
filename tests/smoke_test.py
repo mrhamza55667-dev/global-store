@@ -405,6 +405,7 @@ with app.test_client() as a:
     check("admin dashboard shows card payment records", dash.status_code == 200
           and b"Card payment records" in dash.data
           and b"Category targets" in dash.data)
+    check("admin WhatsApp outbox renders", a.get("/admin/notifications").status_code == 200)
 
     t = token(a, "/admin/payment-settings")
     r = a.post("/admin/payment-settings", data={
