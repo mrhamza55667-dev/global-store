@@ -202,12 +202,18 @@ def place_order():
     for it, unit_usd, line_usd in totals["items"]:
         unit = convert_cents(unit_usd, "USD", totals["currency"])
         original_unit = it.get("original_unit_display") or unit
+        seller_id = it.get("seller_id")
+        commission_pct = float(it.get("seller_commission_pct") or 0) if seller_id else 0.0
+        line_total = unit * it["qty"]
+        commission_cents = int(round(line_total * commission_pct / 100)) if seller_id else 0
+        seller_net = max(0, line_total - commission_cents) if seller_id else 0
         execute("""INSERT INTO order_items(order_id,product_id,variant_id,name,variant_label,qty,
-                     unit_price_cents,original_unit_price_cents,total_cents)
-                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                     unit_price_cents,original_unit_price_cents,total_cents,seller_id,
+                     commission_pct,seller_net_cents)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (oid, it["product_id"], it["variant_id"], it["name"],
                  it.get("variant_value") or "", it["qty"], unit, original_unit,
-                 unit * it["qty"]))
+                 line_total, seller_id, commission_pct, seller_net))
     execute("INSERT INTO payments(order_id,provider,status,amount_cents,currency) "
             "VALUES(?,?,'created',?,?)",
             (oid, provider, totals["total"], totals["currency"]))
@@ -576,6 +582,20 @@ def mark_order_paid(order_no, provider, provider_ref, raw=None):
             (provider_ref, json.dumps(raw or {}), order["id"], provider))
     # Reward points are issued only after a verified live gateway payment.
     # 1 point per whole USD spent; the unique reference prevents duplicates.
+    if order["payment_mode"] == "live":
+        # Credit seller balances only after the gateway has verified payment.
+        # Per-order/seller references make webhook retries idempotent.
+        seller_rows = query("""SELECT seller_id, SUM(seller_net_cents) AS net_cents
+            FROM order_items WHERE order_id=? AND seller_id IS NOT NULL
+            GROUP BY seller_id""", (order["id"],))
+        for seller_row in seller_rows:
+            if seller_row["net_cents"] > 0:
+                execute("""INSERT OR IGNORE INTO seller_ledger
+                    (seller_id,order_id,entry_type,amount_cents,currency,note,reference_key)
+                    VALUES(?,?,'sale',?,?,? ,?)""",
+                    (seller_row["seller_id"], order["id"], seller_row["net_cents"],
+                     order["currency"], "Seller net sale after platform commission",
+                     f"order:{order['id']}:seller:{seller_row['seller_id']}:sale"))
     if order["user_id"] and order["payment_mode"] == "live":
         from helpers import convert_cents
         usd_total = convert_cents(order["total_cents"], order["currency"], "USD")
