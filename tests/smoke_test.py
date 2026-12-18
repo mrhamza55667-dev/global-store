@@ -82,7 +82,7 @@ with app.test_client() as c:
 
     # --- Boys/Men + Girls/Women catalogue expansion ----------------------
     from apparel import APPAREL_SLUGS, SUBCATEGORIES
-    check("52 apparel subcategories defined", len(APPAREL_SLUGS) == 52,
+    check("58 apparel subcategories defined", len(APPAREL_SLUGS) == 58,
           str(len(APPAREL_SLUGS)))
     with app.app_context():
         missing = [s for s in APPAREL_SLUGS
@@ -170,11 +170,14 @@ with app.test_client() as c:
         user = query("SELECT * FROM users WHERE email=?", (email,), one=True)
     check("customer account created", bool(user and user["role"] == "customer"))
 
-    # --- storewide sale (default 50%) -------------------------------------
+    # --- storewide sale behaviour (explicitly enable for this test) -------
+    # Production default is intentionally OFF; enable it here to test discounts.
     with app.app_context():
-        from helpers import sale_price_cents, sale_state
+        from helpers import sale_price_cents, sale_state, set_setting as _set_sale
+        _set_sale("global_sale_enabled", "1")
+        _set_sale("global_sale_pct", "50")
         st = sale_state()
-        check("sale enabled by default at 50%", st["enabled"] and st["pct"] == 50)
+        check("sale can be enabled at 50%", st["enabled"] and st["pct"] == 50)
         check("sale price halves with half-up rounding",
               sale_price_cents(12999) == 6500 and sale_price_cents(101) == 51)
         check("sale price leaves input untouched",
