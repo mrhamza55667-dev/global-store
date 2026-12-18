@@ -105,7 +105,8 @@ These should be extended rather than duplicated.
 - WhatsApp consent is explicit at checkout; paid-order and shipment updates are queued only for opted-in customers with valid E.164 numbers. A secured Cloud API worker and admin outbox monitor are included. Messages are not sent until credentials and approved templates are configured.
 - Smoke tests now cover the assistant fallback, shipment timeline, opt-in outbox, seller suspension, and seller commission ledger. Latest CI must pass on the final branch head before merge.
 - Seller order fulfilment workspace now lists only a seller's own live order lines, supports audited manual shipment updates and tracking details, and deliberately hides customer contact/address and payment data. Seller-entered events are labelled manual, not carrier-verified.
-- Still outstanding: payout integration; loyalty redemption/adjustments and partial-refund handling; scheduled supplier sync with per-source checkpoints/retries; exchange-rate source, timestamps and stale-rate controls; carrier API verification.
+- Loyalty redemption supports 100 points = USD $1.00, capped at 50% of item subtotal. Points are reserved at checkout and released if payment is cancelled. Confirmed partial refunds proportionally reverse earned points and restore redeemed points. The refund record does not issue gateway payments; the actual refund must be processed with the payment provider first.
+- Still outstanding: payout integration; admin point adjustments/grants and automatic expiry of abandoned pending-order point reservations; real carrier API event ingestion; scheduled supplier sync; automatic FX refresh; scheduled supplier sync with per-source checkpoints/retries; exchange-rate source, timestamps and stale-rate controls; carrier API verification.
 - No production database migration, deployment, or live customer notification has been run.
 
 ## WhatsApp worker configuration
