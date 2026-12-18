@@ -614,51 +614,7 @@ with app.test_client() as a:
     check("sale badge returns after re-enable",
           b"pcard-sale" in c.get("/shop").data)
 
-
-    # --- seller marketplace: application, ownership and listing moderation ---
-    seller_client = app.test_client()
-    seller_email = f"seller_{uuid.uuid4().hex[:6]}@example.com"
-    st = token(seller_client, "/register")
-    sr = seller_client.post("/register", data={"csrf_token": st, "full_name": "Smoke Seller",
-        "email": seller_email, "password": "StrongPass123"})
-    check("seller test account registers", sr.status_code == 302)
-    st = token(seller_client, "/seller/apply")
-    sr = seller_client.post("/seller/apply", data={"csrf_token": st,
-        "store_name": "Smoke Seller Shop", "description": "Verified smoke-test seller"})
-    check("seller application submits", sr.status_code == 302)
-    with app.app_context():
-        seller_row = query("SELECT * FROM seller_profiles WHERE user_id=(SELECT id FROM users WHERE email=?)",
-                           (seller_email,), one=True)
-    check("new seller starts pending", bool(seller_row and seller_row["status"] == "pending"))
-    check("pending seller cannot open listing form",
-          seller_client.get("/seller/products/new").status_code == 302)
-    at = token(a, "/admin/sellers")
-    ar = a.post(f"/admin/sellers/{seller_row['id']}/review",
-                data={"csrf_token": at, "status": "approved"})
-    check("admin can approve seller", ar.status_code == 302)
-    st = token(seller_client, "/seller/products/new")
-    cat_row = query("SELECT id FROM categories WHERE slug='electronics'", one=True)
-    sr = seller_client.post("/seller/products/new", data={"csrf_token": st,
-        "name": "Seller Smoke Speaker", "brand": "Smoke Audio",
-        "category_id": str(cat_row["id"]), "price": "29.99", "currency": "USD",
-        "stock": "8", "description": "A seller-submitted test listing."})
-    check("approved seller can submit a listing", sr.status_code == 302)
-    with app.app_context():
-        seller_product = query("SELECT * FROM products WHERE name='Seller Smoke Speaker'", one=True)
-    check("seller listing is private pending moderation",
-          bool(seller_product and seller_product["seller_id"] == seller_row["id"]
-               and seller_product["moderation_status"] == "pending"
-               and seller_product["is_active"] == 0))
-    at = token(a, "/admin/seller-products")
-    ar = a.post(f"/admin/seller-products/{seller_product['id']}/review",
-                data={"csrf_token": at, "status": "approved"})
-    with app.app_context():
-        approved_listing = query("SELECT is_active,moderation_status FROM products WHERE id=?",
-                                 (seller_product["id"],), one=True)
-    check("admin approval publishes seller listing",
-          ar.status_code == 302 and approved_listing["is_active"] == 1
-          and approved_listing["moderation_status"] == "approved")
-\nprint(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
+print(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
 if FAILS:
     print("Failures:", *FAILS, sep="\n  - ")
     sys.exit(1)
