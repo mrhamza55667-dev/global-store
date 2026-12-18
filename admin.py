@@ -480,6 +480,20 @@ def order_detail(oid):
 
 
 # --------------------------------------------------------------------------- #
+# Notification outbox
+# --------------------------------------------------------------------------- #
+@bp.route("/notifications")
+@admin_required
+def notifications():
+    rows = query("""SELECT n.*,o.order_no,o.email FROM notification_outbox n
+        JOIN orders o ON o.id=n.order_id ORDER BY n.id DESC LIMIT 200""")
+    counts = {r["status"]: r["n"] for r in query(
+        "SELECT status,COUNT(*) n FROM notification_outbox GROUP BY status")}
+    return render_template("admin/notifications.html", notifications=rows,
+                           counts=counts, settings=all_settings())
+
+
+# --------------------------------------------------------------------------- #
 # Customers
 # --------------------------------------------------------------------------- #
 @bp.route("/customers", methods=["GET", "POST"])
