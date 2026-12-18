@@ -326,6 +326,18 @@ CREATE TABLE IF NOT EXISTS loyalty_ledger (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_loyalty_user ON loyalty_ledger(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS shipment_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    status TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    location TEXT DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'manual',
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_shipment_events_order ON shipment_events(order_id, id DESC);
+
 """
 
 
