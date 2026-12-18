@@ -23,6 +23,7 @@
       <a class="{{ 'active' if request.endpoint in ('admin.orders','admin.order_detail') }}" href="{{ url_for('admin.orders') }}">{{ ui.icon('cart') }} Orders</a>
       <a class="{{ 'active' if request.endpoint=='admin.customers' }}" href="{{ url_for('admin.customers') }}">{{ ui.icon('users') }} Customers</a>
       <a class="{{ 'active' if request.endpoint in ('marketplace.admin_sellers','marketplace.admin_seller_review') }}" href="{{ url_for('marketplace.admin_sellers') }}">Seller applications</a>
+      <a class="{{ 'active' if request.endpoint in ('marketplace.admin_seller_products','marketplace.admin_seller_product_review') }}" href="{{ url_for('marketplace.admin_seller_products') }}">Seller product review</a>
       <a class="{{ 'active' if request.endpoint=='admin.reviews' }}" href="{{ url_for('admin.reviews') }}">{{ ui.icon('star') }} Reviews</a>
       <a class="{{ 'active' if request.endpoint=='admin.coupons' }}" href="{{ url_for('admin.coupons') }}">{{ ui.icon('percent') }} Coupons</a>
       <a class="{{ 'active' if request.endpoint=='admin.shipping' }}" href="{{ url_for('admin.shipping') }}">{{ ui.icon('truck') }} Shipping</a>
