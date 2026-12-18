@@ -71,8 +71,22 @@
         {% endif %}
       </section>
 
+      {% if loyalty_points > 0 %}
       <section class="co-block">
-        <h3><span class="step-num">3</span> Coupon</h3>
+        <h3><span class="step-num">3</span> Loyalty points</h3>
+        <p>You have <strong>{{ loyalty_points }}</strong> available points. 100 points = $1.00 USD. Up to 50% of item subtotal can be covered.</p>
+        <label style="display:flex;gap:10px;align-items:center">
+          <input type="checkbox" name="redeem_points" value="1" style="width:auto" {{ 'checked' if redeem }}>
+          Use available points on this order
+        </label>
+        {% if redeem and totals.loyalty_discount %}
+          <p class="sum-save-note">Estimated points discount: {{ money(totals.loyalty_discount, totals.currency) }} ({{ totals.loyalty_points }} points).</p>
+        {% endif %}
+        <p><a href="{{ url_for('checkout.checkout', country=country, coupon=coupon, redeem='1') }}">Preview points discount</a></p>
+      </section>
+      {% endif %}
+      <section class="co-block">
+        <h3><span class="step-num">4</span> Coupon</h3>
         <div class="coupon-row">
           <input type="text" name="coupon" value="{{ coupon }}" placeholder="Coupon code (try WELCOME10)">
           <a class="btn btn-ghost" href="{{ url_for('checkout.checkout', country=country, coupon='WELCOME10') }}">Apply</a>
@@ -122,10 +136,11 @@
       <div class="sum-row"><span>Shipping · {{ totals.shipping_zone.name }}</span><b>{{ 'Free' if totals.shipping == 0 else money(totals.shipping, totals.currency) }}</b></div>
       <div class="sum-row"><span>Tax{% if totals.tax_rate %} ({{ totals.tax_rate }}%){% endif %}</span><b>{{ money(totals.tax, totals.currency) }}</b></div>
       {% if totals.discount %}<div class="sum-row sum-disc"><span>Coupon</span><b>−{{ money(totals.discount, totals.currency) }}</b></div>{% endif %}
+      {% if totals.loyalty_discount %}<div class="sum-row sum-disc"><span>Loyalty points ({{ totals.loyalty_points }})</span><b>−{{ money(totals.loyalty_discount, totals.currency) }}</b></div>{% endif %}
       <div class="sum-total"><span>Total</span><b>{{ money(totals.total, totals.currency) }}</b></div>
-      {% if totals.sale_discount or totals.discount %}
+      {% if totals.sale_discount or totals.discount or totals.loyalty_discount %}
       <p class="sum-note sum-save-note">{{ ui.icon('tag',16) }} You save
-        <b>{{ money(totals.sale_discount + totals.discount, totals.currency) }}</b> on this order.</p>
+        <b>{{ money(totals.sale_discount + totals.discount + totals.loyalty_discount, totals.currency) }}</b> on this order.</p>
       {% endif %}
       <p class="delivery-est">{{ ui.icon('truck',16) }} Delivery in {{ totals.shipping_zone.min }}–{{ totals.shipping_zone.max }} business days</p>
     </aside>
