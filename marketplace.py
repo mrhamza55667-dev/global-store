@@ -4,9 +4,12 @@ Seller-owned listings are isolated by seller_id and remain unpublished until
 an administrator approves them. Existing admin/imported products are unchanged.
 """
 import re
+import os
+import time
+import requests
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from db import execute, query
 from helpers import admin_required, login_required, log_action
@@ -199,3 +202,72 @@ def customer_rewards():
         LEFT JOIN orders o ON o.id=l.order_id
         WHERE l.user_id=? ORDER BY l.id DESC LIMIT 100""", (g.user["id"],))
     return render_template("account/rewards.html", points=balance, entries=entries)
+
+
+@bp.route("/assistant")
+def shopping_assistant():
+    return render_template("assistant.html")
+
+
+@bp.route("/assistant/api", methods=["POST"])
+def shopping_assistant_api():
+    payload = request.get_json(silent=True) or {}
+    question = (payload.get("message") or "").strip()
+    if not question or len(question) > 500:
+        return jsonify({"ok": False, "error": "Please enter a question up to 500 characters."}), 400
+
+    now = int(time.time())
+    window = session.get("assistant_window", 0)
+    count = session.get("assistant_count", 0)
+    if now - int(window or 0) >= 60:
+        window, count = now, 0
+    if int(count or 0) >= 12:
+        return jsonify({"ok": False, "error": "Please wait a minute before asking more questions."}), 429
+    session["assistant_window"] = window
+    session["assistant_count"] = int(count or 0) + 1
+
+    terms = [t for t in re.findall(r"[a-zA-Z0-9]{2,}", question.lower())[:8]]
+    where = "p.is_active=1"
+    args = []
+    if terms:
+        clauses = []
+        for term in terms:
+            clauses.append("(lower(p.name) LIKE ? OR lower(p.brand) LIKE ? OR lower(p.description) LIKE ?)")
+            args.extend([f"%{term}%", f"%{term}%", f"%{term}%"])
+        where += " AND (" + " OR ".join(clauses) + ")"
+    products = query("""SELECT p.id,p.name,p.brand,p.slug,p.description,p.base_price_cents,
+        p.currency,p.stock,p.stock_mode,
+        (SELECT url FROM product_images i WHERE i.product_id=p.id ORDER BY i.sort,i.id LIMIT 1) image
+        FROM products p WHERE """ + where + " ORDER BY p.featured DESC,p.rating_avg DESC,p.id DESC LIMIT 6",
+        tuple(args))
+    public_products = [{
+        "name": p["name"], "brand": p["brand"], "price": p["base_price_cents"],
+        "currency": p["currency"], "available": bool(p["stock"] > 0),
+        "stock_mode": p["stock_mode"], "url": url_for("catalog.product", slug=p["slug"], _external=True)
+    } for p in products]
+
+    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    answer = ""
+    if api_key and public_products:
+        try:
+            response = requests.post(
+                os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1/chat/completions"),
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={"model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                      "temperature": 0.2,
+                      "messages": [
+                          {"role": "system", "content": "You are the Global Store shopping assistant. Use only the supplied product catalogue facts. Never invent prices, stock, specifications, delivery promises, discounts or order status. If the catalogue does not answer, say so. Currency prices are minor units; report currency code and ask if user needs conversion."},
+                          {"role": "user", "content": json.dumps({"question": question, "catalogue": public_products})}
+                      ]},
+                timeout=12)
+            response.raise_for_status()
+            answer = response.json()["choices"][0]["message"]["content"].strip()
+        except Exception:
+            answer = ""
+    if not answer:
+        if public_products:
+            answer = "Mujhe catalogue mein yeh relevant products mile hain. Neeche prices aur availability listed hain. Agar exact match nahi hai to product ka naam ya category aur clear batayein."
+        else:
+            answer = "Is sawal ke liye active catalogue mein matching product nahi mila. Product ka naam, brand ya category batayein."
+    return jsonify({"ok": True, "answer": answer, "ai_enabled": bool(api_key),
+                    "products": public_products})
