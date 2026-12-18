@@ -574,6 +574,17 @@ def mark_order_paid(order_no, provider, provider_ref, raw=None):
     execute("""UPDATE payments SET status='succeeded', provider_ref=?, raw=?
                WHERE order_id=? AND provider=?""",
             (provider_ref, json.dumps(raw or {}), order["id"], provider))
+    # Reward points are issued only after a verified live gateway payment.
+    # 1 point per whole USD spent; the unique reference prevents duplicates.
+    if order["user_id"] and order["payment_mode"] == "live":
+        from helpers import convert_cents
+        usd_total = convert_cents(order["total_cents"], order["currency"], "USD")
+        points = max(0, int(usd_total) // 100)
+        if points:
+            execute("""INSERT OR IGNORE INTO loyalty_ledger
+                (user_id,order_id,points,entry_type,reference_key,note)
+                VALUES(?,?,?,'earn',?,'Verified live order reward')""",
+                (order["user_id"], order["id"], points, f"order:{order['id']}:earn"))
     if order["coupon_code"]:
         execute("UPDATE coupons SET times_used=times_used+1 WHERE code=?", (order["coupon_code"],))
     cart = query("SELECT * FROM carts WHERE user_id=?", (order["user_id"],), one=True)
