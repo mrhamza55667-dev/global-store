@@ -22,6 +22,7 @@
       <a class="{{ 'active' if request.endpoint=='admin.categories' }}" href="{{ url_for('admin.categories') }}">{{ ui.icon('grid') }} Categories</a>
       <a class="{{ 'active' if request.endpoint in ('admin.orders','admin.order_detail') }}" href="{{ url_for('admin.orders') }}">{{ ui.icon('cart') }} Orders</a>
       <a class="{{ 'active' if request.endpoint=='admin.customers' }}" href="{{ url_for('admin.customers') }}">{{ ui.icon('users') }} Customers</a>
+      <a class="{{ 'active' if request.endpoint=='admin.loyalty' }}" href="{{ url_for('admin.loyalty') }}">Loyalty points</a>
       <a class="{{ 'active' if request.endpoint=='admin.notifications' }}" href="{{ url_for('admin.notifications') }}">WhatsApp outbox</a>
       <a class="{{ 'active' if request.endpoint in ('marketplace.admin_sellers','marketplace.admin_seller_review') }}" href="{{ url_for('marketplace.admin_sellers') }}">Seller applications</a>
       <a class="{{ 'active' if request.endpoint in ('marketplace.admin_seller_products','marketplace.admin_seller_product_review') }}" href="{{ url_for('marketplace.admin_seller_products') }}">Seller product review</a>
