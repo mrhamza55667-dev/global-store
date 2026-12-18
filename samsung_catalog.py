@@ -5,7 +5,7 @@ from db import query
 SAMSUNG_MODELS = [
     ("Galaxy S26", 899, "Custom Galaxy processor", "6.3-inch Dynamic AMOLED 2X, 120Hz", "50MP triple rear camera", "https://cms-images.mmst.eu/wgppmdcw3act/Udut99p4NQEAQd0x1AVjs/67a8e4cadb35bff83eb7dea7b72af8f4/samsung-galaxy-s26-mi-s26-plus-mi-s26-ultra-mi.webp?q=80"),
     ("Galaxy S26+", 1099, "Custom Galaxy processor", "6.7-inch Dynamic AMOLED 2X, 120Hz", "50MP triple rear camera", "https://media.assettype.com/freepressjournal/2026-02-25/pbqw42wi/samsunggalaxys26ultrapluscomparison.jpg?width=1200"),
-    ("Galaxy S26 Ultra", 1299, "Snapdragon 8 Elite Gen 5 for Galaxy", "6.9-inch Dynamic AMOLED 2X, 120Hz", "200MP quad rear camera", "https://smartkoshk.com/cdn/shop/files/uk-galaxy-s26-ultra-s948-577114-sm-s948bzkgeub-550747263.png?v=1772052040&width=1920"),
+    ("Galaxy S26 Ultra", 1299, "Snapdragon 8 Elite Gen 5 for Galaxy", "6.9-inch Dynamic AMOLED 2X, 120Hz", "200MP quad rear camera", "https://www.powerplanetonline.com/cdnassets/products/102888/samsung-galaxy-s26-ultra-cobalt-violet-rendimiento-snapdragon-8-elite-gen5_l.webp"),
     ("Galaxy S26 FE", 699, "Exynos series processor", "6.7-inch Dynamic AMOLED display", "50MP triple rear camera", "https://www.samsung.com/pk/smartphones/"),
     ("Galaxy Z Fold8 Ultra", 2199, "Snapdragon for Galaxy", "Large foldable Dynamic AMOLED display", "200MP multi-camera system", "https://i.gzn.jp/img/2026/07/23/samsung-galaxy-z-fold8-ultra-fold8-flip8/00.jpg"),
     ("Galaxy Z Fold8", 1899, "Snapdragon for Galaxy", "Foldable Dynamic AMOLED display", "Multi-camera system", "https://shop.samsung.com/latin/cac/pub/media/main-tabs/q8b8h8-624x624_2.jpg"),
