@@ -70,6 +70,27 @@ def run():
         product = query("SELECT is_active,moderation_status FROM products WHERE id=?",
                         (product["id"],), one=True)
     assert product["is_active"] == 1 and product["moderation_status"] == "approved"
+
+    # Suspending a seller must immediately unpublish all their products.
+    t = token(admin, "/admin/sellers")
+    assert admin.post(f"/admin/sellers/{profile['id']}/review",
+        data={"csrf_token": t, "status": "suspended"}).status_code == 302
+    with app.app_context():
+        product = query("SELECT is_active,moderation_status FROM products WHERE id=?",
+                        (product["id"],), one=True)
+    assert product["is_active"] == 0 and product["moderation_status"] == "approved"
+
+    # Re-approval does not silently republish; admin must explicitly review it.
+    t = token(admin, "/admin/sellers")
+    assert admin.post(f"/admin/sellers/{profile['id']}/review",
+        data={"csrf_token": t, "status": "approved"}).status_code == 302
+    t = token(admin, "/admin/seller-products")
+    assert admin.post(f"/admin/seller-products/{product['id']}/review",
+        data={"csrf_token": t, "status": "approved"}).status_code == 302
+    with app.app_context():
+        product = query("SELECT is_active FROM products WHERE id=?",
+                        (product["id"],), one=True)
+    assert product["is_active"] == 1
     print("Seller centre integration: PASS")
 
 
