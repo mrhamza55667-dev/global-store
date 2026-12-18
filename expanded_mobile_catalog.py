@@ -83,6 +83,13 @@ IPADS = [
 # Verified model-specific product photography (direct image files).
 MODEL_IMAGES = {
     "Xiaomi 17 Ultra": "https://res.plaisio.gr/c_limit%2Cf_auto%2Cw_2048%2Cq_75/d_Shared%3ANotFound%3Aproduct-notfound.jpg/Shared/Product/Images/5076048.jpg",
+    "Redmi Note 15 Pro+ 5G": "https://fotosuraj.com/117645-thickbox_default/xiaomi-redmi-note-15-pro-5g-12gb-512gb-cafe-moca.jpg",
+    "POCO F8 Ultra": "https://swiftronicsinc.com/cdn/shop/files/465e54833786d2e187a5a003e70abd45.webp?v=1764702632&width=1946",
+    "vivo X300 Pro": "https://eu-exstatic-vivofs.vivo.com/8Xa6evfY85lu15Pb/1761645272254/51e78d0f8a9936a8dbb57cb160923285.png",
+    "OPPO Find X9 Pro": "https://www.pingafps.com.br/cdn/shop/files/download_9_51201687-fac3-4afb-8499-c5d66384e888.png?v=1765672393&width=2000",
+    "TECNO PHANTOM V Fold2": "https://cellmart.pk/wp-content/uploads/2024/12/tecno-phantom-vfold2-blue-cellmart.webp",
+    "OnePlus 15": "https://api.technopolis.bg/medias/Product-zoom-509337.jpg?context=bWFzdGVyfHJvb3R8MzA4NTQwfGltYWdlL2pwZWd8YURreUwyZzBZUzgxTURZNU5qWXlNVGMxTWpNMU1DOVFjbTlrZFdOMExYcHZiMjFmTlRBNU16TTNMbXB3Wnd8NTYxMjdlZDMzNDJmNzMyMWViN2ExMGU3OGNkZmY0MWI5MTk1MWQ4NGRjNGY4ZWM2ZjFiOTg4YjQ0ZGUzNWQ4MA",
+    "Google Pixel 10 Pro XL": "https://static01.galaxus.com/productimages/4/0/7/5/3/0/7/2/7/9/5/9/6/6/6/1/9/0/01985fc3-d8ec-7f09-8609-f347dc5b6ae6_sea.jpeg",
 }
 
 BRAND_URLS = {
