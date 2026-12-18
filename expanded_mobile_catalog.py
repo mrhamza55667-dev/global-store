@@ -146,14 +146,17 @@ def _seed_collection(db, brand, models, slug, title, parent_id, url, tablet=Fals
             pid = cur.lastrowid
         # Preserve existing photos, and set only verified model-specific image files.
         image_url = MODEL_IMAGES.get(name)
+        image_row = query("SELECT id,url FROM product_images WHERE product_id=? ORDER BY sort,id LIMIT 1", (pid,), one=True)
         if image_url:
-            image_row = query("SELECT id FROM product_images WHERE product_id=? ORDER BY sort,id LIMIT 1", (pid,), one=True)
             if image_row:
                 db.execute("UPDATE product_images SET url=?, alt=? WHERE id=?",
                            (image_url, f"{name} product photo", image_row["id"]))
             else:
                 db.execute("INSERT INTO product_images(product_id,url,alt,sort) VALUES(?,?,?,0)",
                            (pid, image_url, f"{name} product photo"))
+        elif image_row and image_row["url"] == "/static/img/smartphone-product.svg":
+            # Remove the earlier generic artwork; never pass it off as a real model photo.
+            db.execute("DELETE FROM product_images WHERE id=?", (image_row["id"],))
         for sort, value in enumerate(["128GB","256GB","512GB"] if not tablet else ["128GB","256GB","512GB","1TB"]):
             db.execute("""INSERT OR IGNORE INTO product_options(product_id,name,value,sort,kind)
                           VALUES(?,?,?,?,?)""", (pid,"Storage",value,sort,"other"))
